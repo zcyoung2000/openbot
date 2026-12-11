@@ -4,8 +4,9 @@ import { CRM_CAPABILITY } from "@openbot/contracts/team-protocol/crm-v1";
 import { creditsRailWallet } from "@openbot/ui/features/credits/credits-store";
 import { RailMoveCreditsDialog } from "@openbot/ui/features/credits/MoveCreditsDialog";
 import { ServerMenu } from "@openbot/ui/features/servers/ServerMenu";
-import { PageDockFooter, PageRail, type PageRailPage } from "@openbot/ui/features/window/PageRail";
+import { PageDockFooter, PageRail, type PageRailPage, type PageRailProps } from "@openbot/ui/features/window/PageRail";
 import { useText } from "@openbot/ui/text";
+import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, Show } from "solid-js";
 import { appPort } from "../../app-port";
 import { useLayout } from "../../layout";
@@ -140,40 +141,52 @@ export function WorkspacePageRail(props: { hidden: boolean; mode?: "rail" | "doc
     layout.railPinnedWithContent(dashboardCards() > 0 || current() === "dashboard" ? ["dashboard"] : []),
   );
   const dockMode = () => props.mode === "dock";
-  const serverNode = () => (
-    <>
-      <Show when={platform.appInfo()}>
-        <ServerMenu
-          rail={!dockMode()}
-          dock={dockMode()}
-          serverName={activeServer()?.name ?? text.t("sidebar.topbar.localServer")}
-          servers={serverActions.orderedServers()}
-          view={dockMode() ? "menu" : layout.serverView()}
-          onViewChange={layout.setServerView}
-          onSelect={serverActions.select}
-          onAdd={serverActions.add}
-          onCreateLocal={serverActions.addMenuCreateLocal()}
-          onInstallServer={serverActions.addMenuInstallServer()}
-          addCreatesServer={serverActions.addCreatesServer()}
-          hiddenServers={serverActions.hiddenServers()}
-          credits={windowPage.creditsMenu()}
-          wrapped={wrapped.entry()}
-          {...serverActions.callbacks}
-        />
-      </Show>
-      <Show when={movingCredits() ? creditWallet()?.movable : null}>
-        {(wallet) => (
-          <RailMoveCreditsDialog
-            calls={() => appPort().credits}
-            server={wallet()}
-            onChange={windowPage.adoptCredits}
-            onClose={() => setMovingCredits(false)}
+  function renderServer(dock: boolean): JSX.Element {
+    return (
+      <>
+        <Show when={platform.appInfo()}>
+          <ServerMenu
+            rail={!dock}
+            dock={dock}
+            serverName={activeServer()?.name ?? text.t("sidebar.topbar.localServer")}
+            servers={serverActions.orderedServers()}
+            view={dock ? "menu" : layout.serverView()}
+            onViewChange={layout.setServerView}
+            onSelect={serverActions.select}
+            onAdd={serverActions.add}
+            onCreateLocal={serverActions.addMenuCreateLocal()}
+            onInstallServer={serverActions.addMenuInstallServer()}
+            addCreatesServer={serverActions.addCreatesServer()}
+            hiddenServers={serverActions.hiddenServers()}
+            credits={windowPage.creditsMenu()}
+            wrapped={wrapped.entry()}
+            {...serverActions.callbacks}
           />
-        )}
-      </Show>
-    </>
-  );
-  const railProps = () => ({
+        </Show>
+        <Show when={movingCredits() ? creditWallet()?.movable : null}>
+          {(wallet) => (
+            <RailMoveCreditsDialog
+              calls={() => appPort().credits}
+              server={wallet()}
+              onChange={windowPage.adoptCredits}
+              onClose={() => setMovingCredits(false)}
+            />
+          )}
+        </Show>
+      </>
+    );
+  }
+  function renderHelp(): JSX.Element {
+    return (
+      <RailHelpMenu
+        version={whatsNew.state.version}
+        onOpenWhatsNew={whatsNew.reopen}
+        onOpenLink={(destination) => void appPort().openExternal(destination)}
+        onOpenUrl={appPort().openUrl}
+      />
+    );
+  }
+  const railProps = (): Omit<PageRailProps, "server" | "help"> => ({
     hidden: props.hidden,
     current: current(),
     pinned: railPinned(),
@@ -226,19 +239,20 @@ export function WorkspacePageRail(props: { hidden: boolean; mode?: "rail" | "doc
       updateNotice() ? openAppSettings(button, "updates") : windowPage.openSettings(button),
     settingsNotice: updateNotice(),
     logo: logo(),
-    server: serverNode(),
-    help: (
-      <RailHelpMenu
-        version={whatsNew.state.version}
-        onOpenWhatsNew={whatsNew.reopen}
-        onOpenLink={(destination) => void appPort().openExternal(destination)}
-        onOpenUrl={appPort().openUrl}
-      />
-    ),
   });
+  function RailView() {
+    const server = renderServer(false);
+    const help = renderHelp();
+    return <PageRail {...railProps()} server={server} help={help} />;
+  }
+  function DockView() {
+    const server = renderServer(true);
+    const help = renderHelp();
+    return <PageDockFooter {...railProps()} server={server} help={help} />;
+  }
   return (
-    <Show when={dockMode()} fallback={<PageRail {...railProps()} />}>
-      <PageDockFooter {...railProps()} />
+    <Show when={dockMode()} fallback={<RailView />}>
+      <DockView />
     </Show>
   );
 }

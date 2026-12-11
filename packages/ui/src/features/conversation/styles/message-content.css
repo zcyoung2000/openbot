@@ -9,7 +9,7 @@
 .message-copy {
   margin: 0;
   font-size: var(--openbot-text-lg);
-  line-height: 20px;
+  line-height: var(--openbot-leading-2xl);
   overflow-wrap: anywhere;
   white-space: pre-line;
   user-select: text;
@@ -82,7 +82,7 @@
 .message-markdown li + li,
 .message-markdown li > :is(ul, ol),
 .message-markdown .message-markdown-task-body > :is(ul, ol) {
-  margin-top: var(--openbot-space-1);
+  margin-top: var(--openbot-space-1-5);
 }
 
 .message-markdown-task {
@@ -118,13 +118,19 @@
 }
 
 .message-markdown :not(pre) > code {
-  border: 1px solid var(--openbot-border);
+  border: 1px solid var(--openbot-code-inline-border);
   border-radius: var(--openbot-radius-xs);
-  background: var(--openbot-bg-control);
-  padding: var(--openbot-space-0-5) var(--openbot-space-1);
+  background: var(--openbot-code-inline-bg);
+  padding: 1px var(--openbot-space-1-5);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
   color: var(--openbot-text-primary);
   font-family: var(--openbot-font-mono);
-  font-size: var(--openbot-text-md);
+  font-size: var(--openbot-text-sm);
+  font-variant-ligatures: none;
+  font-feature-settings:
+    "liga" 0,
+    "calt" 0;
   white-space: break-spaces;
 }
 
@@ -206,8 +212,10 @@
   width: 100%;
   min-width: calc(var(--message-markdown-table-columns) * 112px);
   border-collapse: collapse;
-  background: var(--openbot-bg-canvas);
+  background: var(--openbot-data-table-bg);
   color: var(--openbot-data-table-text);
+  font-size: var(--openbot-text-md);
+  line-height: var(--openbot-leading-md);
 }
 
 .message-markdown-table :is(th, td) {
@@ -220,9 +228,9 @@
 }
 
 .message-markdown-table th {
-  background: var(--openbot-bg-surface-raised);
+  background: var(--openbot-data-table-header-bg);
   color: var(--openbot-data-table-header-text);
-  font-weight: var(--openbot-weight-medium);
+  font-weight: var(--openbot-weight-semibold);
 }
 
 .message-markdown-table :is(th, td):last-child {
@@ -726,9 +734,9 @@
   width: 100%;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--openbot-border);
+  border: 1px solid var(--openbot-code-block-border);
   border-radius: var(--openbot-radius-md);
-  background: var(--openbot-bg-control);
+  background: var(--openbot-code-block-bg);
 }
 
 .message-code-header {
@@ -737,8 +745,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--openbot-space-2);
-  border-bottom: 1px solid var(--openbot-border);
-  background: var(--openbot-bg-control);
+  border-bottom: 1px solid var(--openbot-code-block-border);
+  background: var(--openbot-code-block-header-bg);
   padding-block: 4px;
   padding-inline: 10px 6px;
 }
@@ -855,13 +863,17 @@
   max-height: 420px;
   overflow: auto;
   margin: 0;
-  background: var(--openbot-bg-sidebar);
+  background: var(--openbot-code-block-bg);
   padding-block: 8px 10px;
-  color: var(--openbot-text-secondary);
+  color: var(--openbot-text-primary);
   font-family: var(--openbot-font-mono);
   font-size: var(--openbot-text-sm);
+  font-variant-ligatures: none;
+  font-feature-settings:
+    "liga" 0,
+    "calt" 0;
   font-variant-numeric: tabular-nums;
-  line-height: 19px;
+  line-height: var(--openbot-leading-lg);
 
   overscroll-behavior-x: contain;
   tab-size: 2;
@@ -993,18 +1005,24 @@
   border: 1px solid var(--openbot-data-table-outer-border);
   border-radius: var(--openbot-radius-lg);
   border-spacing: 0;
-  background: var(--openbot-bg-surface-raised);
+  background: var(--openbot-data-table-bg);
   box-shadow: 0 0 0 0.5px var(--openbot-data-table-ring);
   font-size: var(--openbot-text-md);
+  line-height: var(--openbot-leading-md);
 }
 
 .message-data-table thead {
+  background: var(--openbot-data-table-header-bg);
   color: var(--openbot-data-table-header-text);
-  font-weight: 500;
+  font-weight: var(--openbot-weight-semibold);
 }
 
 .message-data-table tbody {
-  background: var(--openbot-bg-canvas);
+  background: var(--openbot-data-table-bg);
+}
+
+.message-data-table tbody tr:nth-child(even) td {
+  background: var(--openbot-data-table-row-stripe);
 }
 
 .message-data-table tbody tr:not(:last-child) td {
@@ -1028,14 +1046,23 @@
 
 .message-data-table thead th {
   border-bottom: 1px solid var(--openbot-data-table-border);
-  padding-top: 7px;
-  padding-bottom: 7px;
+  padding-top: 8px;
+  padding-bottom: 8px;
   color: var(--openbot-data-table-header-text);
+  font-weight: var(--openbot-weight-semibold);
 }
 
 .message-data-table th:not(:last-child),
 .message-data-table td:not(:last-child) {
   border-inline-end: 1px solid var(--openbot-data-table-border);
+}
+
+:is(.message-markdown-table, .message-data-table) tbody tr:nth-child(even) td {
+  background: var(--openbot-data-table-row-stripe);
+}
+
+:is(.message-markdown-table, .message-data-table) :is(th, td):first-child:not(:last-child) {
+  min-width: calc(var(--openbot-space-8) * 3);
 }
 
 :is(.message-data-table, .message-markdown-table) :is(th, td) :is(a, code) {

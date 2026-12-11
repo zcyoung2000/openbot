@@ -386,7 +386,7 @@
 .window-dock-left {
   display: flex;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   align-items: center;
   gap: var(--openbot-space-1-5);
 }
@@ -394,8 +394,32 @@
 .window-dock-server-slot {
   display: flex;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   align-items: center;
+}
+
+.window-rail-button.window-dock-server {
+  position: relative;
+}
+
+.window-rail-button.window-dock-server > .server-menu-mark {
+  width: var(--openbot-icon-lg);
+  height: var(--openbot-icon-lg);
+}
+
+.window-rail-button.window-dock-server > .window-rail-server-sleep {
+  inset-block-end: var(--openbot-space-0-5);
+  inset-inline-end: var(--openbot-space-0-5);
+}
+
+.window-dock-left > .window-rail-button.window-rail-usage {
+  width: var(--openbot-control-sm);
+  height: var(--openbot-control-sm);
+}
+
+.window-dock-left > .window-rail-button.window-rail-usage > .window-rail-usage-ring {
+  width: calc(var(--openbot-control-sm) - var(--openbot-space-0-5));
+  height: calc(var(--openbot-control-sm) - var(--openbot-space-0-5));
 }
 
 .window-dock-actions {

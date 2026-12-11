@@ -24,6 +24,7 @@ import { type TextValue, useText } from "@openbot/ui/text";
 import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import { ChatScrollRail, createChatScrollRail, type UnloadedHistory } from "./ChatScrollRail";
 import { calculateChatScrollMargin, chatHistoryBoundaryReached, createChatVirtualizer } from "./createChatVirtualizer";
+import { observeFloatingHeaderCenter } from "./floating-header-center";
 import { anchorNewMessages, type NewMessageTally, tallyNewMessages } from "./new-message-tally";
 import { isSendShortcutKey, type SendShortcut, sendShortcutAriaKey, sendShortcutHintKey } from "./send-shortcut";
 
@@ -259,12 +260,22 @@ export function DirectConversation(props: DirectConversationProps) {
     scrollToLatestMessage(messageList);
   }
 
+  let directHeader: HTMLElement | undefined;
+  onSettled(() =>
+    directHeader
+      ? observeFloatingHeaderCenter(directHeader, {
+          group: ":scope > .direct-conversation-person",
+          actions: ":scope > .direct-private-label",
+        })
+      : undefined,
+  );
+
   return (
     <main
       class="direct-conversation"
       aria-label={t("conversation.direct.label", { name: teamMemberName(props.member) })}
     >
-      <header class="window-drag direct-conversation-header">
+      <header ref={directHeader} class="window-drag direct-conversation-header">
         <div class="direct-conversation-person no-drag">
           <TeamPersonAvatar member={props.member} />
           <div>

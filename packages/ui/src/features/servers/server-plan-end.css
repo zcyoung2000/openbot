@@ -23,6 +23,7 @@
 }
 
 .window-rail-server > .server-plan-trigger-count,
+.window-dock-server > .server-plan-trigger-count,
 .server-rail-button > .server-plan-rail-count {
   position: absolute;
   inset-block-end: calc(-1 * var(--openbot-space-1));

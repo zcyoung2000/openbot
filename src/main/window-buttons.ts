@@ -2,6 +2,7 @@ import type { LayoutDirection } from "@openbot/i18n";
 import { app, type BrowserWindow } from "electron";
 
 export const WINDOW_BUTTON_INSET = { x: 12, y: 13 } as const;
+export const FLOATING_WINDOW_BUTTON_INSET = { x: 18, y: 28 } as const;
 const WINDOW_BUTTON_GROUP_WIDTH = 59;
 
 const RIGHT_TO_LEFT_LANGUAGES: ReadonlySet<string> = new Set(["ar", "fa", "he", "iw", "ps", "sd", "ug", "ur", "yi"]);
@@ -13,7 +14,11 @@ function chromiumDirection(): LayoutDirection {
   return RIGHT_TO_LEFT_LANGUAGES.has(language) ? "rtl" : "ltr";
 }
 
-export function followWindowButtonSide(window: BrowserWindow, direction: () => LayoutDirection): void {
+export function followWindowButtonSide(
+  window: BrowserWindow,
+  direction: () => LayoutDirection,
+  inset: { readonly x: number; readonly y: number } = WINDOW_BUTTON_INSET,
+): void {
   if (process.platform !== "darwin") return;
   let mirrored = false;
   const place = (): void => {
@@ -21,10 +26,8 @@ export function followWindowButtonSide(window: BrowserWindow, direction: () => L
     const mirror = direction() !== chromiumDirection();
     if (!mirror && !mirrored) return;
     mirrored = mirror;
-    const x = mirror
-      ? window.getBounds().width - WINDOW_BUTTON_INSET.x - WINDOW_BUTTON_GROUP_WIDTH
-      : WINDOW_BUTTON_INSET.x;
-    window.setWindowButtonPosition({ x, y: WINDOW_BUTTON_INSET.y });
+    const x = mirror ? window.getBounds().width - inset.x - WINDOW_BUTTON_GROUP_WIDTH : inset.x;
+    window.setWindowButtonPosition({ x, y: inset.y });
   };
   placements.set(window, place);
   window.on("resize", place);

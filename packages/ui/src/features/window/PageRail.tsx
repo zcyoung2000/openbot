@@ -109,7 +109,7 @@ function RailButton(props: {
               ref={(trigger: HTMLElement) => {
                 element = trigger;
               }}
-              class={`${buttonVariants({ variant: "ghost" })} window-rail-button`}
+              class={`${buttonVariants({ variant: "ghost" })} ${props.class ? `window-rail-button ${props.class}` : "window-rail-button"}`}
               aria-label={props.label}
               aria-current={props.current ? "page" : undefined}
               onPointerEnter={() => props.onPreload?.()}
@@ -1027,7 +1027,7 @@ export function PageRail(props: PageRailProps) {
 
 const MAX_DOCK_PINNED_SLOTS = 3;
 const DOCK_SLOT_ESTIMATE_PX = 30;
-const DOCK_RESERVED_PX = 62;
+const DOCK_RESERVED_PX = 90;
 
 export function PageDockFooter(props: PageRailProps) {
   const { t } = useText();
@@ -1043,6 +1043,7 @@ export function PageDockFooter(props: PageRailProps) {
     const footer = footerEl;
     const left = leftEl;
     const measure = () => {
+      if (footer.clientWidth <= 0 || footer.closest("[hidden]")) return;
       const available = footer.clientWidth - left.offsetWidth - DOCK_RESERVED_PX;
       const slots = Math.max(0, Math.min(MAX_DOCK_PINNED_SLOTS, Math.floor(available / DOCK_SLOT_ESTIMATE_PX)));
       setPinSlots(slots);

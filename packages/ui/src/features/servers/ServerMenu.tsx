@@ -211,11 +211,13 @@ export function ServerMenu(props: ServerMenuProps) {
       class={
         rail
           ? "window-rail-button window-rail-server"
-          : buttonVariants({
-              variant: "ghost",
-              size: "sm",
-              class: dock ? "sidebar-server-name sidebar-dock-server-trigger no-drag" : "sidebar-server-name no-drag",
-            })
+          : dock
+            ? "window-rail-button window-dock-button window-dock-server no-drag"
+            : buttonVariants({
+                variant: "ghost",
+                size: "sm",
+                class: "sidebar-server-name no-drag",
+              })
       }
       aria-label={[
         t("server.menu.open", { name: props.serverName }),
@@ -231,7 +233,7 @@ export function ServerMenu(props: ServerMenuProps) {
       aria-hidden={props.compact ? "true" : undefined}
       aria-keyshortcuts="Shift+F10"
       tabindex={props.compact ? -1 : 0}
-      title={rail ? undefined : triggerTitle()}
+      title={rail || dock ? undefined : triggerTitle()}
       onContextMenu={(event) => {
         event.preventDefault();
         openActions(event.clientX, event.clientY);
@@ -241,7 +243,7 @@ export function ServerMenu(props: ServerMenuProps) {
         event.preventDefault();
         const bounds = event.currentTarget.getBoundingClientRect();
         if (rail) openActions(bounds.right, bounds.top);
-        else openActions(bounds.left, bounds.bottom);
+        else openActions(bounds.left, dock ? bounds.top : bounds.bottom);
       }}
     >
       <For each={activeServers()} keyed={(server) => server.id}>
@@ -261,7 +263,7 @@ export function ServerMenu(props: ServerMenuProps) {
         }}
       </For>
       <Show
-        when={!rail}
+        when={!rail && !dock}
         fallback={
           <Show when={activeSleep()}>
             {(sleep) => (
@@ -288,7 +290,7 @@ export function ServerMenu(props: ServerMenuProps) {
         placement={rail ? "right-end" : dock ? "top-start" : "bottom-start"}
         gutter={rail ? 10 : 8}
       >
-        <Show when={rail} fallback={triggerButton()}>
+        <Show when={rail || dock} fallback={triggerButton()}>
           <MotionTooltip content={triggerTitle()} suppressed={menuOpen()}>
             {triggerButton()}
           </MotionTooltip>

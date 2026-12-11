@@ -13,6 +13,8 @@ const GLASS_VIBRANCY = "under-window";
 
 const NATIVE_FRAME_FOLLOWS_THEME = process.platform === "win32";
 
+const MAC_SIDEBAR_VIBRANCY = process.platform === "darwin";
+
 let current: AppAppearancePreference = {
   appearance: DEFAULT_APP_APPEARANCE,
   transparentWindow: DEFAULT_TRANSPARENT_WINDOW,
@@ -28,7 +30,8 @@ const listeners = new Set<() => void>();
 export function setWindowAppearance(preference: AppAppearancePreference): void {
   current = { ...preference };
   const appearance = selectedThemePalette(preference)?.scheme ?? preference.appearance;
-  nativeTheme.themeSource = preference.transparentWindow || NATIVE_FRAME_FOLLOWS_THEME ? appearance : "system";
+  nativeTheme.themeSource =
+    preference.transparentWindow || MAC_SIDEBAR_VIBRANCY || NATIVE_FRAME_FOLLOWS_THEME ? appearance : "system";
   for (const listener of listeners) listener();
 }
 
@@ -54,13 +57,11 @@ export function setInitialWindowGlass(transparentWindow: boolean): void {
   current = { ...current, transparentWindow };
 }
 
-const MAC_SIDEBAR_VIBRANCY = process.platform === "darwin";
-
 export function glassWindowOptions(
   darkColor: string,
-): { vibrancy: typeof GLASS_VIBRANCY } | { backgroundColor: string } {
+): { vibrancy: typeof GLASS_VIBRANCY; visualEffectState: "active" } | { backgroundColor: string } {
   return current.transparentWindow || MAC_SIDEBAR_VIBRANCY
-    ? { vibrancy: GLASS_VIBRANCY }
+    ? { vibrancy: GLASS_VIBRANCY, visualEffectState: "active" }
     : { backgroundColor: windowBackgroundColor(darkColor) };
 }
 

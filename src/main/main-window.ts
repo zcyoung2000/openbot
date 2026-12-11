@@ -68,7 +68,7 @@ import { sendToRenderer } from "./renderer-ipc";
 import { isTrustedRendererUrl } from "./trusted-renderer";
 import type { UpdateService } from "./update-service";
 import { followAppearance, followWindowGlass, glassWindowOptions, windowBackgroundColor } from "./window-appearance";
-import { followWindowButtonSide, WINDOW_BUTTON_INSET } from "./window-buttons";
+import { FLOATING_WINDOW_BUTTON_INSET, followWindowButtonSide, WINDOW_BUTTON_INSET } from "./window-buttons";
 
 const MAIN_WINDOW_DARK_BACKGROUND = "#0b0d0e";
 const logger = createOpenBotLogger("main-window");
@@ -315,7 +315,7 @@ export function createMainWindowController({
           : getTranslate()("window.localHostTitle"),
       icon: appIconPath,
       ...(process.platform === "darwin"
-        ? { titleBarStyle: "hidden" as const, trafficLightPosition: WINDOW_BUTTON_INSET }
+        ? { titleBarStyle: "hidden" as const, trafficLightPosition: FLOATING_WINDOW_BUTTON_INSET }
         : {}),
       webPreferences: {
         preload: join(__dirname, "../preload/index.cjs"),
@@ -392,7 +392,7 @@ export function createMainWindowController({
     });
     attachAppInput(window, getServices, getTranslate, { closesBrowserTabs: true, quitShortcut });
     allowPinchZoom(window.webContents);
-    followWindowButtonSide(window, getLayoutDirection);
+    followWindowButtonSide(window, getLayoutDirection, FLOATING_WINDOW_BUTTON_INSET);
     window.webContents.on("will-navigate", (event, targetUrl) => {
       if (!isTrustedRendererUrl(targetUrl)) event.preventDefault();
     });

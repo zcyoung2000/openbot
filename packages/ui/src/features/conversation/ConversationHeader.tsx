@@ -9,7 +9,10 @@ import { TabShape } from "@openbot/ui/features/conversation/TabShape";
 import { useText } from "@openbot/ui/text";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { createEffect, onSettled, Show } from "solid-js";
+import { syncFloatingHeaderCenter } from "./floating-header-center";
 import { modelPickerFit } from "./model-picker-fit";
+
+export { syncFloatingHeaderCenter };
 
 export interface ConversationHeaderProps {
   agent: AgentProfile | null | undefined;
@@ -102,9 +105,13 @@ function fitHeaderPicker(header: HTMLElement) {
     for (const part of parts()) observer.observe(part);
     const row = header.querySelector(":scope > .conversation-heading-group > .agent-threads-header");
     if (row) observer.observe(row);
+    const tabs = header.querySelector(":scope > .conversation-heading-group .agent-threads-tabs");
+    if (tabs) observer.observe(tabs);
+    syncFloatingHeaderCenter(header);
     if (header.querySelector('.agent-threads-tabs, .agent-threads-header:not([data-mode="tabs"])')) return;
     if (header.querySelector(".provider-model-trigger")) picker.fit();
     else delete header.dataset.modelFit;
+    syncFloatingHeaderCenter(header);
   };
   const observer = new ResizeObserver(measure);
   observer.observe(header);

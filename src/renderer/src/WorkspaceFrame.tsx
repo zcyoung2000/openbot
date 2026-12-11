@@ -151,7 +151,7 @@ export function WorkspaceFrame(props: WorkspaceFrameProps) {
               <PanelLeft aria-hidden="true" />
             </IconButton>
           </Show>
-          <Show when={pageOpen() && props.onBackToAgents}>
+          <Show when={(pageOpen() || props.windowPage === "tasks") && props.onBackToAgents}>
             {(back) => (
               <Button
                 variant="ghost"

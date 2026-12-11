@@ -619,7 +619,7 @@ function WebAppContent(props: { createRuntime?: WebRuntimeFactory }) {
       <ChatChartProvider>
         <NotificationObserver onShown={reportNotification}>
           <div class="web-app">
-            <Toaster onToastShown={reportNotification} />
+            <Toaster offset={{ top: 52, right: 16 }} onToastShown={reportNotification} />
             <Show when={state.loaded && phoneAppShown()}>
               <WebPhoneAppScreen variant={variant} onContinue={() => setPhoneAppShown(false)} />
             </Show>
