@@ -14,6 +14,7 @@ import { sidebarChannelWaits } from "@openbot/ui/features/sidebar/sidebar-agent-
 import { teamMemberName } from "@openbot/ui/features/team/TeamPersonAvatar";
 import { WrappedPromoCard } from "@openbot/ui/features/wrapped/WrappedEntry";
 import { useText } from "@openbot/ui/text";
+import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
 import { appPort } from "../../app-port";
 import { type ChatHistoryEntry, chatHistoryKeys } from "../../chat-history";
@@ -58,7 +59,7 @@ import { useSidebar } from "./sidebar-context";
 const MOBILE_APP_DISMISSED_STORAGE_KEY = "openbot:mobile-app-card-dismissed";
 const CHROME_EXTENSION_DISMISSED_STORAGE_KEY = "openbot:chrome-extension-card-dismissed";
 
-export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
+export function WorkspaceSidebar(props: { peopleEnabled: boolean; floatingUi?: boolean; dockFooter?: JSX.Element }) {
   const { t } = useText();
   const layout = useLayout();
   const platform = usePlatform();
@@ -398,6 +399,7 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
         }
         windowAgentIds={windowAgentIds()}
         compact={layout.leftPanelCompact()}
+        floatingUi={props.floatingUi}
         onExpand={layout.expandSidebar}
         onCollapse={() => layout.setSidebarClosed(true)}
         onOpenSearch={() => setGlobalSearchVisibility(true)}
@@ -409,11 +411,12 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
               members={teamPresence().members}
               onOpenStorage={(serverId) => openServerSettings(serverId, null, "storage")}
             />
-            <Show when={!platform.landingPreview && !alertCards.shown()}>
+            <Show when={!props.floatingUi && !platform.landingPreview && !alertCards.shown()}>
               <SidebarPromoDeck cards={promoCards()} />
             </Show>
             <Show
               when={
+                !props.floatingUi &&
                 !platform.landingPreview &&
                 !alertCards.shown() &&
                 promoCards().length === 0 &&
@@ -427,6 +430,7 @@ export function WorkspaceSidebar(props: { peopleEnabled: boolean }) {
               />
             </Show>
             <SidebarUpdateIsland />
+            {props.dockFooter}
           </>
         }
         onOpenMarketplace={() => setSkillsMarketplaceOpen(true)}

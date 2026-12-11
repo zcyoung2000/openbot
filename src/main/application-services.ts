@@ -4831,6 +4831,7 @@ export async function createApplicationServices({
       (process.env.OPENBOT_HOSTED_SERVER === "1" || (serverModeEnvironment !== null && installationMode === "self")) &&
       existsSync(HOSTED_UPDATE_TRIGGER));
   const updatesEnabled =
+    process.env.OPENBOT_ALLOW_OFFICIAL_UPDATES === "1" &&
     !localServerChild &&
     app.isPackaged &&
     !isNixStoreInstall() &&

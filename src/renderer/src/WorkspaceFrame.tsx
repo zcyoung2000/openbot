@@ -1,7 +1,9 @@
 import type { ServerSummary } from "@openbot/contracts/ipc";
+import { ArrowLeft, Button, IconButton, PanelLeft } from "@openbot/ui";
 import { RemoteCompatibilityScreen } from "@openbot/ui/features/remote-desktop/RemoteCompatibilityScreen";
 import { type ServerPaywall, ServerPaywallScreen } from "@openbot/ui/features/servers/ServerPaywall";
 import { ServerPlanEndedScreen, serverPlanScreenShown } from "@openbot/ui/features/servers/ServerPlanEnd";
+import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
 import { omit, type ParentProps, Show } from "solid-js";
 import { type WindowPage, windowPageKind } from "./features/window/window-page-context";
@@ -17,6 +19,7 @@ const flag = (shown: boolean) => (shown ? "" : undefined);
 type WorkspaceFrameProps = ParentProps<
   {
     compact: boolean;
+    floatingUi?: boolean | undefined;
     hidden?: boolean;
     blockedServer: ServerSummary | null;
     paywall?: ServerPaywall;
@@ -25,6 +28,7 @@ type WorkspaceFrameProps = ParentProps<
     onRenewPlan?: ((serverId: string) => Promise<void>) | undefined;
     left: JSX.Element;
     windowPage: WindowPage;
+    onBackToAgents?: (() => void) | undefined;
     topRowControls: TopRowControls;
     page?: JSX.Element;
     connection?: JSX.Element;
@@ -34,12 +38,14 @@ type WorkspaceFrameProps = ParentProps<
 >;
 
 export function WorkspaceFrame(props: WorkspaceFrameProps) {
+  const { t } = useText();
   const platform = usePlatform();
   const layout = useLayout();
   const pageOpen = () => windowPageKind(props.windowPage) !== "agents";
   const rest = omit(
     props,
     "compact",
+    "floatingUi",
     "hidden",
     "blockedServer",
     "paywall",
@@ -48,6 +54,7 @@ export function WorkspaceFrame(props: WorkspaceFrameProps) {
     "onRenewPlan",
     "left",
     "windowPage",
+    "onBackToAgents",
     "topRowControls",
     "page",
     "after",
@@ -104,6 +111,7 @@ export function WorkspaceFrame(props: WorkspaceFrameProps) {
           "app-frame-sidebar-compact": props.compact,
           "app-frame-sidebar-closed": layout.sidebarClosed(),
           "app-frame-edge": platform.appInfo() !== null,
+          "app-frame-floating": props.floatingUi === true,
           "app-frame-with-server-rail": layout.serverRailVisible(),
           "app-frame-page-open": pageOpen(),
           "app-frame-platform-darwin": platform.appInfo()?.platform === "darwin",
@@ -126,6 +134,37 @@ export function WorkspaceFrame(props: WorkspaceFrameProps) {
       </div>
       <Show when={pageOpen()}>
         <div class="conversation-panel window-page">{props.page}</div>
+      </Show>
+      <Show when={props.floatingUi && !fullScreen()}>
+        <div class="floating-window-controls no-drag">
+          <Show when={!pageOpen() && props.windowPage !== "tasks"}>
+            <IconButton
+              variant="ghost"
+              type="button"
+              class="floating-pill-icon floating-sidebar-toggle"
+              label={layout.sidebarClosed() ? t("sidebar.topbar.expand") : t("sidebar.topbar.collapse")}
+              tooltip={layout.sidebarClosed() ? t("sidebar.topbar.expand") : t("sidebar.topbar.collapse")}
+              aria-controls="agent-sidebar"
+              aria-expanded={layout.sidebarClosed() ? "false" : "true"}
+              onClick={() => (layout.sidebarClosed() ? layout.expandSidebar() : layout.setSidebarClosed(true))}
+            >
+              <PanelLeft aria-hidden="true" />
+            </IconButton>
+          </Show>
+          <Show when={pageOpen() && props.onBackToAgents}>
+            {(back) => (
+              <Button
+                variant="ghost"
+                type="button"
+                class="floating-pill-button floating-back-to-chat"
+                onClick={() => back()()}
+              >
+                <ArrowLeft aria-hidden="true" />
+                <span>{t("common.back")}</span>
+              </Button>
+            )}
+          </Show>
+        </div>
       </Show>
       {props.after}
     </div>

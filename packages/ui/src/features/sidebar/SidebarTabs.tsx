@@ -153,12 +153,16 @@ function SidebarTabStrip() {
 }
 
 export function SidebarTabs(props: ParentProps) {
-  const { sidebarTabs } = useSidebarScope();
+  const { filterDrawerOpen, listFiltered, props: sidebar, sidebarTabs } = useSidebarScope();
+  const showStrip = (activeId: string) =>
+    !sidebar.floatingUi || sidebar.compact || filterDrawerOpen() || listFiltered() || activeId !== SIDEBAR_ALL_TAB_ID;
   return (
     <Show when={sidebarTabs.activeTab()} fallback={props.children}>
       {(active) => (
         <SlidingTabs.Root class="sidebar-tabs-root" value={active().id} onChange={sidebarTabs.selectTab}>
-          <SidebarTabStrip />
+          <Show when={showStrip(active().id)}>
+            <SidebarTabStrip />
+          </Show>
           <SlidingTabs.Panel value={active().id} class="sidebar-tab-panel">
             {props.children}
           </SlidingTabs.Panel>

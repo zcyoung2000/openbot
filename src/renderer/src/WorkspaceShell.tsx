@@ -435,14 +435,19 @@ export function WorkspaceShell(props: {
     return windowAgentDock() ? "app-frame-agent-dock" : undefined;
   };
 
+  const floatingUi = () => !secondaryWindow && !platform.landingPreview;
+
   return (
     <ConnectorsProvider>
       <WindowBackdrop remoteContent={servers().every((server) => remoteChatContent.enabled(server.id))} />
-      <div class="app-window">
-        <WorkspacePageRail hidden={secondaryWindow || remoteDesktopWorkspaceVisible()} />
+      <div class={["app-window", { "app-window-floating": floatingUi() }]}>
+        <Show when={!floatingUi()}>
+          <WorkspacePageRail hidden={secondaryWindow || remoteDesktopWorkspaceVisible()} />
+        </Show>
         <WorkspaceFrame
           class={frameClass()}
           compact={layout.leftPanelCompact()}
+          floatingUi={floatingUi()}
           initialLoading={!serversLoaded() || (!scope.connection.synced && !savedWorkspaceShown())}
           connection={
             <>
@@ -473,12 +478,23 @@ export function WorkspaceShell(props: {
           planDeletesAt={planDeletesAt}
           onRenewPlan={renewServerPlan}
           windowPage={windowPage.page()}
+          onBackToAgents={() => windowPage.showAgents()}
           topRowControls={topRowControls()}
           left={
             <Show when={!secondaryWindow}>
-              <WorkspaceServerRail />
+              <Show when={!floatingUi()}>
+                <WorkspaceServerRail />
+              </Show>
               <Show when={!fullScreenServer()}>
-                <WorkspaceSidebar peopleEnabled={activePeopleEnabled()} />
+                <WorkspaceSidebar
+                  peopleEnabled={activePeopleEnabled()}
+                  floatingUi={floatingUi()}
+                  dockFooter={
+                    floatingUi() && !remoteDesktopWorkspaceVisible() ? (
+                      <WorkspacePageRail hidden={false} mode="dock" />
+                    ) : undefined
+                  }
+                />
               </Show>
             </Show>
           }

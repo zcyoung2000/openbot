@@ -1,11 +1,11 @@
 :root[data-openbot-color-scheme="light"] {
   color-scheme: light;
 
-  --openbot-bg-canvas: #f5f5f6;
-  --openbot-bg-canvas-clear: rgba(245, 245, 246, 0);
+  --openbot-bg-canvas: #fefefe;
+  --openbot-bg-canvas-clear: rgba(254, 254, 254, 0);
   --openbot-bg-frame: #e8e8eb;
-  --openbot-bg-sidebar: #f5f5f6;
-  --openbot-bg-native-sidebar: #f5f5f6;
+  --openbot-bg-sidebar: #eef1f1;
+  --openbot-bg-native-sidebar: #eef1f1;
   --openbot-bg-sheet: #ffffff;
   --openbot-bg-sheet-inset: #f0f0f2;
   --openbot-bg-grouped: #ffffff;
@@ -137,4 +137,13 @@
   --openbot-shadow-ring: rgba(20, 20, 20, 0.04);
   --openbot-shadow-overlay: 0 0 0 transparent;
   --openbot-credit-star-fill: #9a6ad6;
+
+  --openbot-assistant-bubble: #f4f4f3;
+  --openbot-assistant-bubble-border: rgba(20, 20, 20, 0.06);
+  --openbot-floating-pill-bg: rgba(255, 255, 255, 0.92);
+  --openbot-floating-pill-hover: rgba(245, 245, 247, 0.98);
+  --openbot-floating-pill-border: rgba(20, 20, 20, 0.08);
+  --openbot-floating-pill-shadow: 0 2px 10px rgba(20, 20, 20, 0.06);
+  --openbot-sidebar-solid: #eef1f1;
+  --openbot-sidebar-frosted: rgba(238, 241, 241, 0.72);
 }

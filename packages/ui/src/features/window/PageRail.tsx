@@ -34,7 +34,7 @@ import {
   type AccountUsageProviderRow,
   accountUsageRowKey,
 } from "@openbot/ui/features/account/account-usage-view";
-import { useText } from "@openbot/ui/text";
+import { type TextValue, useText } from "@openbot/ui/text";
 import { Dynamic, type JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import { CreditIcon } from "../credits/CreditIcon";
@@ -587,6 +587,17 @@ function RailMoreMenu(props: {
   pages: readonly RailPage[];
   current: PageRailPage | null;
   pinned: readonly PageRailPinnablePage[];
+  overflowIds?: readonly PageRailPinnablePage[] | undefined;
+  extraItems?:
+    | readonly {
+        id: string;
+        label: string;
+        icon: typeof Bot;
+        current?: boolean;
+        onOpen: (button: HTMLElement) => void;
+      }[]
+    | undefined;
+  dock?: boolean | undefined;
   onPinChange: (page: PageRailPinnablePage, pinned: boolean) => void;
 }) {
   const { t } = useText();
@@ -598,10 +609,21 @@ function RailMoreMenu(props: {
     setOpen(next);
   };
   const pinned = (page: PageRailPinnablePage) => props.pinned.includes(page);
-  const currentInMenu = () => props.pages.some((page) => page.id === props.current && !pinned(page.id));
+  const overflowed = (page: PageRailPinnablePage) => props.overflowIds?.includes(page) === true;
+  const hasOverflow = () => (props.overflowIds?.length ?? 0) > 0;
+  const currentInMenu = () =>
+    props.pages.some((page) => page.id === props.current && (!pinned(page.id) || overflowed(page.id)));
+  const orderedPages = createMemo(() => {
+    if (!props.dock) return props.pages;
+    const overflowSet = new Set(props.overflowIds ?? []);
+    const overflowList = props.pages.filter((page) => overflowSet.has(page.id));
+    const unpinnedList = props.pages.filter((page) => !pinned(page.id));
+    const visibleList = props.pages.filter((page) => pinned(page.id) && !overflowSet.has(page.id));
+    return [...overflowList, ...unpinnedList, ...visibleList];
+  });
   return (
     <DropdownMenu.Root
-      placement="right-start"
+      placement={props.dock ? "top-end" : "right-start"}
       gutter={10}
       onOpenChange={changeOpen}
       getAnchorRect={(element?: HTMLElement) => anchor ?? element?.getBoundingClientRect()}
@@ -611,18 +633,26 @@ function RailMoreMenu(props: {
           ref={(element: HTMLElement) => {
             trigger = element;
           }}
-          class="window-rail-button"
+          class={props.dock ? "window-rail-button window-dock-button window-dock-more-button" : "window-rail-button"}
           aria-label={t("app.rail.more")}
           aria-current={currentInMenu() ? "page" : undefined}
         >
           <Ellipsis aria-hidden="true" />
+          <Show when={hasOverflow()}>
+            <span class="window-dock-overflow-dot" aria-hidden="true" />
+          </Show>
         </DropdownMenu.Trigger>
       </MotionTooltip>
       <DropdownMenu.Portal>
         <DropdownMenu.Content class="agent-context-menu window-rail-more-menu" aria-label={t("app.rail.more")}>
-          <For each={props.pages} keyed={(page) => page.id}>
+          <For each={orderedPages()} keyed={(page) => page.id}>
             {(page) => (
-              <div role="none" class="window-rail-more-row" data-pinned={pinned(page().id) ? "" : undefined}>
+              <div
+                role="none"
+                class="window-rail-more-row"
+                data-pinned={pinned(page().id) ? "" : undefined}
+                data-overflow={overflowed(page().id) ? "" : undefined}
+              >
                 <DropdownMenu.Item
                   onPointerEnter={() => page().preload?.()}
                   onFocus={() => page().preload?.()}
@@ -630,6 +660,9 @@ function RailMoreMenu(props: {
                 >
                   <Dynamic component={page().icon} class="agent-context-icon size-4" aria-hidden="true" />
                   <span>{page().label}</span>
+                  <Show when={overflowed(page().id)}>
+                    <span class="window-rail-more-overflow-dot" aria-hidden="true" />
+                  </Show>
                 </DropdownMenu.Item>
                 <DropdownMenu.CheckboxItem
                   class="window-rail-more-pin"
@@ -643,6 +676,20 @@ function RailMoreMenu(props: {
               </div>
             )}
           </For>
+          <Show when={(props.extraItems?.length ?? 0) > 0}>
+            <DropdownMenu.Separator />
+            <For each={props.extraItems ?? []} keyed={(item) => item.id}>
+              {(item) => (
+                <DropdownMenu.Item
+                  aria-current={item().current ? "page" : undefined}
+                  onSelectAfterClose={() => trigger && item().onOpen(trigger)}
+                >
+                  <Dynamic component={item().icon} class="agent-context-icon size-4" aria-hidden="true" />
+                  <span>{item().label}</span>
+                </DropdownMenu.Item>
+              )}
+            </For>
+          </Show>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
@@ -711,24 +758,101 @@ function RailLogo(props: { variant: AppLogoVariant; href: string | undefined }) 
   );
 }
 
+function buildRailPages(props: PageRailProps, t: TextValue["t"]): RailPage[] {
+  const list: RailPage[] = [];
+  const { onWorkflows, onTasks, onSchedule } = props;
+  const onDashboard = props.onDashboard;
+  if (onDashboard) {
+    const onDashboardWindow = props.onDashboardWindow;
+    list.push({
+      id: "dashboard",
+      label: t("app.rail.dashboard"),
+      icon: LayoutDashboard,
+      open: onDashboard,
+      menu: onDashboardWindow && [
+        { label: t("dashboard.page.openWindow"), icon: AppWindow, open: () => onDashboardWindow() },
+      ],
+    });
+  }
+  if (onWorkflows) {
+    list.push({
+      id: "workflows",
+      label: t("app.rail.workflows"),
+      icon: Waypoints,
+      open: () => onWorkflows(),
+      preload: props.onPreloadWorkflows,
+    });
+  }
+  if (onTasks) {
+    list.push({ id: "tasks", label: t("app.rail.tasks"), icon: ListChecks, open: onTasks });
+  }
+  if (onSchedule) {
+    list.push({
+      id: "schedule",
+      label: t("app.rail.schedule"),
+      icon: CalendarClock,
+      open: onSchedule,
+    });
+  }
+  list.push({ id: "usage", label: t("app.rail.usage"), icon: ChartArea, open: props.onUsage });
+  const onLibrary = props.onLibrary;
+  if (onLibrary) {
+    list.push({ id: "library", label: t("app.rail.library"), icon: GalleryVerticalEnd, open: onLibrary });
+  }
+  const onProviders = props.onProviders;
+  if (onProviders) {
+    list.push({ id: "providers", label: t("app.rail.providers"), icon: Sparkles, open: onProviders });
+  }
+  const onCrm = props.onCrm;
+  if (onCrm) {
+    const onConnectors = props.onCrmConnectors;
+    list.push({
+      id: "crm",
+      label: t("app.rail.crm"),
+      icon: BriefcaseBusiness,
+      open: onCrm,
+      menu: onConnectors && [{ label: t("crm.connectors.title"), icon: Plug, open: onConnectors }],
+    });
+  }
+  const onEmail = props.onEmail;
+  if (onEmail) {
+    const onEmailWindow = props.onEmailWindow;
+    list.push({
+      id: "email",
+      label: t("app.rail.email"),
+      icon: Mail,
+      open: onEmail,
+      menu: onEmailWindow && [{ label: t("email.page.openWindow"), icon: AppWindow, open: () => onEmailWindow() }],
+    });
+  }
+  return list;
+}
+
+function buildUsageRings(usageRows: readonly AccountUsageProviderRow[]): UsageRing[] {
+  const rows = usageRows.filter((row) => row.reportsUsage && (row.windows.length > 0 || row.readFailed));
+  const owner = (row: AccountUsageProviderRow) =>
+    rows.find((other) => other.accountId === null && other.provider === row.sharedQuotaWith);
+  return rows
+    .filter((row) => !owner(row))
+    .map((row) => ({ row, shared: rows.filter((other) => owner(other) === row), accounts: [] }));
+}
+
+function layoutUsageRings(
+  allRings: readonly UsageRing[],
+  slots: number,
+): { shown: readonly UsageRing[]; more: readonly UsageRing[] } {
+  if (allRings.length <= slots) return { shown: allRings, more: [] };
+  const all = providerRings(allRings);
+  if (all.length <= slots) return { shown: all, more: [] };
+  const kept = new Set([...all].sort((a, b) => ringLeft(a) - ringLeft(b)).slice(0, Math.max(0, slots - 1)));
+  return { shown: all.filter((ring) => kept.has(ring)), more: all.filter((ring) => !kept.has(ring)) };
+}
+
 export function PageRail(props: PageRailProps) {
   const { t } = useText();
-  const rings = createMemo((): UsageRing[] => {
-    const rows = props.usageRows.filter((row) => row.reportsUsage && (row.windows.length > 0 || row.readFailed));
-    const owner = (row: AccountUsageProviderRow) =>
-      rows.find((other) => other.accountId === null && other.provider === row.sharedQuotaWith);
-    return rows
-      .filter((row) => !owner(row))
-      .map((row) => ({ row, shared: rows.filter((other) => owner(other) === row), accounts: [] }));
-  });
+  const rings = createMemo(() => buildUsageRings(props.usageRows));
   const [ringSlots, setRingSlots] = createSignal(START_RING_PLACES);
-  const ringLayout = createMemo(() => {
-    if (rings().length <= ringSlots()) return { shown: rings(), more: [] };
-    const all = providerRings(rings());
-    if (all.length <= ringSlots()) return { shown: all, more: [] };
-    const kept = new Set([...all].sort((a, b) => ringLeft(a) - ringLeft(b)).slice(0, ringSlots() - 1));
-    return { shown: all.filter((ring) => kept.has(ring)), more: all.filter((ring) => !kept.has(ring)) };
-  });
+  const ringLayout = createMemo(() => layoutUsageRings(rings(), ringSlots()));
   let rail: HTMLElement | undefined;
   let pageGroup: HTMLElement | undefined;
   let railEnd: HTMLElement | undefined;
@@ -761,75 +885,7 @@ export function PageRail(props: PageRailProps) {
       cancelAnimationFrame(frame);
     };
   });
-  const pages = createMemo((): RailPage[] => {
-    const list: RailPage[] = [];
-    const { onWorkflows, onTasks, onSchedule } = props;
-    const onDashboard = props.onDashboard;
-    if (onDashboard) {
-      const onDashboardWindow = props.onDashboardWindow;
-      list.push({
-        id: "dashboard",
-        label: t("app.rail.dashboard"),
-        icon: LayoutDashboard,
-        open: onDashboard,
-        menu: onDashboardWindow && [
-          { label: t("dashboard.page.openWindow"), icon: AppWindow, open: () => onDashboardWindow() },
-        ],
-      });
-    }
-    if (onWorkflows) {
-      list.push({
-        id: "workflows",
-        label: t("app.rail.workflows"),
-        icon: Waypoints,
-        open: () => onWorkflows(),
-        preload: props.onPreloadWorkflows,
-      });
-    }
-    if (onTasks) {
-      list.push({ id: "tasks", label: t("app.rail.tasks"), icon: ListChecks, open: onTasks });
-    }
-    if (onSchedule) {
-      list.push({
-        id: "schedule",
-        label: t("app.rail.schedule"),
-        icon: CalendarClock,
-        open: onSchedule,
-      });
-    }
-    list.push({ id: "usage", label: t("app.rail.usage"), icon: ChartArea, open: props.onUsage });
-    const onLibrary = props.onLibrary;
-    if (onLibrary) {
-      list.push({ id: "library", label: t("app.rail.library"), icon: GalleryVerticalEnd, open: onLibrary });
-    }
-    const onProviders = props.onProviders;
-    if (onProviders) {
-      list.push({ id: "providers", label: t("app.rail.providers"), icon: Sparkles, open: onProviders });
-    }
-    const onCrm = props.onCrm;
-    if (onCrm) {
-      const onConnectors = props.onCrmConnectors;
-      list.push({
-        id: "crm",
-        label: t("app.rail.crm"),
-        icon: BriefcaseBusiness,
-        open: onCrm,
-        menu: onConnectors && [{ label: t("crm.connectors.title"), icon: Plug, open: onConnectors }],
-      });
-    }
-    const onEmail = props.onEmail;
-    if (onEmail) {
-      const onEmailWindow = props.onEmailWindow;
-      list.push({
-        id: "email",
-        label: t("app.rail.email"),
-        icon: Mail,
-        open: onEmail,
-        menu: onEmailWindow && [{ label: t("email.page.openWindow"), icon: AppWindow, open: () => onEmailWindow() }],
-      });
-    }
-    return list;
-  });
+  const pages = createMemo(() => buildRailPages(props, t));
   const shown = (item: PageRailHideableItem) => !props.hiddenItems?.includes(item);
   const hideableItems = () => [
     ...(props.onCredits ? [{ id: "credits" as const, label: t("app.rail.credits") }] : []),
@@ -966,5 +1022,166 @@ export function PageRail(props: PageRailProps) {
         )}
       </Show>
     </ContextMenu.Root>
+  );
+}
+
+const MAX_DOCK_PINNED_SLOTS = 3;
+const DOCK_SLOT_ESTIMATE_PX = 30;
+const DOCK_RESERVED_PX = 62;
+
+export function PageDockFooter(props: PageRailProps) {
+  const { t } = useText();
+  const rings = createMemo(() => buildUsageRings(props.usageRows));
+  const ringLayout = createMemo(() => layoutUsageRings(rings(), 1));
+  const pages = createMemo(() => buildRailPages(props, t));
+  const [pinSlots, setPinSlots] = createSignal(MAX_DOCK_PINNED_SLOTS);
+  let footerEl: HTMLElement | undefined;
+  let leftEl: HTMLDivElement | undefined;
+
+  onSettled(() => {
+    if (!footerEl || !leftEl) return;
+    const footer = footerEl;
+    const left = leftEl;
+    const measure = () => {
+      const available = footer.clientWidth - left.offsetWidth - DOCK_RESERVED_PX;
+      const slots = Math.max(0, Math.min(MAX_DOCK_PINNED_SLOTS, Math.floor(available / DOCK_SLOT_ESTIMATE_PX)));
+      setPinSlots(slots);
+    };
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
+    observer.observe(footer);
+    observer.observe(left);
+    measure();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  });
+
+  const pinnedPages = createMemo(() => {
+    const byId = new Map(pages().map((page) => [page.id, page]));
+    return props.pinned.flatMap((id) => {
+      const page = byId.get(id);
+      return page ? [page] : [];
+    });
+  });
+
+  const visiblePinned = createMemo(() => pinnedPages().slice(0, pinSlots()));
+  const overflowPinnedIds = createMemo(() =>
+    pinnedPages()
+      .slice(pinSlots())
+      .map((page) => page.id),
+  );
+
+  const extraMoreItems = createMemo(() => {
+    const items: {
+      id: string;
+      label: string;
+      icon: typeof Bot;
+      current?: boolean;
+      onOpen: (button: HTMLElement) => void;
+    }[] = [];
+    const onMarketplace = props.onMarketplace;
+    if (onMarketplace) {
+      items.push({
+        id: "marketplace",
+        label: t("app.rail.marketplace"),
+        icon: Store,
+        current: props.current === "marketplace",
+        onOpen: () => onMarketplace(),
+      });
+    }
+    const onCredits = props.onCredits;
+    if (onCredits) {
+      items.push({
+        id: "credits",
+        label: t("app.rail.credits"),
+        icon: Sparkles,
+        current: props.current === "credits",
+        onOpen: () => onCredits(),
+      });
+    }
+    return items;
+  });
+
+  const settingsLabel = () =>
+    props.settingsNotice ? t("app.rail.settingsNotice", { notice: props.settingsNotice }) : t("app.rail.settings");
+
+  return (
+    <div
+      ref={(element) => {
+        footerEl = element;
+      }}
+      class="window-dock-footer"
+      hidden={props.hidden}
+    >
+      <div
+        ref={(element) => {
+          leftEl = element;
+        }}
+        class="window-dock-left"
+      >
+        <For each={ringLayout().shown} keyed={(ring) => accountUsageRowKey(ring.row)}>
+          {(ring) => (
+            <UsageRings
+              row={ring().row}
+              shared={ring().shared}
+              accounts={ring().accounts}
+              pace={props.usagePace}
+              onOpen={props.onUsage}
+            />
+          )}
+        </For>
+        <Show when={ringLayout().more.length > 0}>
+          <MoreUsageRings rings={ringLayout().more} pace={props.usagePace} onOpen={props.onUsage} />
+        </Show>
+        <div class="window-dock-server-slot">{props.server}</div>
+      </div>
+
+      <div class="window-dock-actions">
+        <div class="window-dock-pins">
+          <For each={visiblePinned()} keyed={(page) => page.id}>
+            {(page) => (
+              <RailButton
+                class="window-dock-button"
+                label={page().label}
+                current={props.current === page().id}
+                menu={[
+                  ...(page().menu ?? []),
+                  { label: t("sidebar.unpin"), icon: PinOff, open: () => props.onPinChange(page().id, false) },
+                ]}
+                onClick={page().open}
+                onPreload={page().preload}
+              >
+                <Dynamic component={page().icon} aria-hidden="true" />
+              </RailButton>
+            )}
+          </For>
+        </div>
+        <RailMoreMenu
+          dock
+          pages={pages()}
+          current={props.current}
+          pinned={props.pinned}
+          overflowIds={overflowPinnedIds()}
+          extraItems={extraMoreItems()}
+          onPinChange={props.onPinChange}
+        />
+        <RailButton
+          class="window-dock-button"
+          label={settingsLabel()}
+          current={props.current === "settings"}
+          onClick={props.onSettings}
+        >
+          <Settings aria-hidden="true" />
+          <Show when={props.settingsNotice}>
+            <span class="window-rail-notice" aria-hidden="true" />
+          </Show>
+        </RailButton>
+      </div>
+    </div>
   );
 }

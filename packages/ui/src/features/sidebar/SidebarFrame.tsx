@@ -1,13 +1,19 @@
 import { For, type ParentProps } from "solid-js";
 import { useText } from "../../text";
 
-export function SidebarFrame(props: ParentProps<{ compact?: boolean }>) {
+export function SidebarFrame(props: ParentProps<{ compact?: boolean; floating?: boolean }>) {
   const { t } = useText();
   return (
     <aside
       id="agent-sidebar"
       aria-label={t("sidebar.frame.label")}
-      class={["sidebar panel-edge", { "sidebar-compact": props.compact === true }]}
+      class={[
+        "sidebar panel-edge",
+        {
+          "sidebar-compact": props.compact === true,
+          "sidebar-floating": props.floating === true,
+        },
+      ]}
     >
       <SidebarPlushRingFilters />
       {props.children}

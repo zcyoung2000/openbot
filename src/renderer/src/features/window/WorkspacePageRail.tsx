@@ -4,7 +4,7 @@ import { CRM_CAPABILITY } from "@openbot/contracts/team-protocol/crm-v1";
 import { creditsRailWallet } from "@openbot/ui/features/credits/credits-store";
 import { RailMoveCreditsDialog } from "@openbot/ui/features/credits/MoveCreditsDialog";
 import { ServerMenu } from "@openbot/ui/features/servers/ServerMenu";
-import { PageRail, type PageRailPage } from "@openbot/ui/features/window/PageRail";
+import { PageDockFooter, PageRail, type PageRailPage } from "@openbot/ui/features/window/PageRail";
 import { useText } from "@openbot/ui/text";
 import { createMemo, createSignal, Show } from "solid-js";
 import { appPort } from "../../app-port";
@@ -39,7 +39,7 @@ import { useWrapped } from "../wrapped/wrapped-context";
 import { RailHelpMenu } from "./RailHelpMenu";
 import { useWindowPage } from "./window-page-context";
 
-export function WorkspacePageRail(props: { hidden: boolean }) {
+export function WorkspacePageRail(props: { hidden: boolean; mode?: "rail" | "dock" | undefined }) {
   const text = useText();
   const windowPage = useWindowPage();
   const wrapped = useWrapped();
@@ -139,99 +139,106 @@ export function WorkspacePageRail(props: { hidden: boolean }) {
   const railPinned = createMemo(() =>
     layout.railPinnedWithContent(dashboardCards() > 0 || current() === "dashboard" ? ["dashboard"] : []),
   );
-  return (
-    <PageRail
-      hidden={props.hidden}
-      current={current()}
-      pinned={railPinned()}
-      onPinChange={layout.setRailPinned}
-      usageRows={usageRows()}
-      usagePace={{ shown: layout.usagePaceShown(), onChange: layout.setUsagePaceShown }}
-      customAgentUsage={localAgentUsage()}
-      mediaCredits={mediaCredits()}
-      creditModels={creditModels()}
-      onMediaCredits={(provider) => {
-        windowPage.leavePricing();
-        setPendingPluginConnect(false);
-        setPendingPluginSlug(provider);
-        setSkillsMarketplaceOpen(true);
-      }}
-      onAgents={() => {
-        windowPage.showAgents();
-        if (layout.sidebarClosed()) layout.setSidebarClosed(false);
-      }}
-      onDashboard={dashboardRailAction()}
-      onDashboardWindow={dashboardWindowAction()}
-      onWorkflows={() => windowPage.openWorkflows(null)}
-      onPreloadWorkflows={() => void WorkflowsPage.preload()}
-      onSchedule={windowPage.openSchedule}
-      onTasks={tasksAvailable() ? windowPage.openTasks : undefined}
-      onUsage={windowPage.openUsage}
-      onLibrary={serverHasStorage(activeServer()) ? windowPage.openLibrary : undefined}
-      onProviders={openProviders()}
-      onCrm={crmRailAction()}
-      onCrmConnectors={crmConnectorsAction()}
-      onEmail={emailRailAction()}
-      onEmailWindow={emailWindowAction()}
-      onCredits={creditsRailAction()}
-      creditBalance={creditWallet()?.balance}
-      creditWelcome={creditWallet()?.welcome}
-      creditWalletName={creditWallet()?.name}
-      onCreditMove={creditMoveAction()}
-      onCreditPrices={() => openCreditPrices(appPort().openUrl)}
-      creditAgents={creditAgents.agents()}
-      onCreditAgentsChange={creditAgents.change()}
-      creditAsk={creditAgents.ask()}
-      onCreditAskChange={creditAgents.changeAsk()}
-      hiddenItems={layout.railHidden()}
-      onHiddenChange={layout.setRailHidden}
-      onMarketplace={() => {
-        windowPage.leavePricing();
-        setSkillsMarketplaceOpen(true);
-      }}
-      onSettings={(button) => (updateNotice() ? openAppSettings(button, "updates") : windowPage.openSettings(button))}
-      settingsNotice={updateNotice()}
-      logo={logo()}
-      server={
-        <>
-          <Show when={platform.appInfo()}>
-            <ServerMenu
-              rail
-              serverName={activeServer()?.name ?? text.t("sidebar.topbar.localServer")}
-              servers={serverActions.orderedServers()}
-              view={layout.serverView()}
-              onViewChange={layout.setServerView}
-              onSelect={serverActions.select}
-              onAdd={serverActions.add}
-              onCreateLocal={serverActions.addMenuCreateLocal()}
-              onInstallServer={serverActions.addMenuInstallServer()}
-              addCreatesServer={serverActions.addCreatesServer()}
-              hiddenServers={serverActions.hiddenServers()}
-              credits={windowPage.creditsMenu()}
-              wrapped={wrapped.entry()}
-              {...serverActions.callbacks}
-            />
-          </Show>
-          <Show when={movingCredits() ? creditWallet()?.movable : null}>
-            {(wallet) => (
-              <RailMoveCreditsDialog
-                calls={() => appPort().credits}
-                server={wallet()}
-                onChange={windowPage.adoptCredits}
-                onClose={() => setMovingCredits(false)}
-              />
-            )}
-          </Show>
-        </>
-      }
-      help={
-        <RailHelpMenu
-          version={whatsNew.state.version}
-          onOpenWhatsNew={whatsNew.reopen}
-          onOpenLink={(destination) => void appPort().openExternal(destination)}
-          onOpenUrl={appPort().openUrl}
+  const dockMode = () => props.mode === "dock";
+  const serverNode = () => (
+    <>
+      <Show when={platform.appInfo()}>
+        <ServerMenu
+          rail={!dockMode()}
+          dock={dockMode()}
+          serverName={activeServer()?.name ?? text.t("sidebar.topbar.localServer")}
+          servers={serverActions.orderedServers()}
+          view={dockMode() ? "menu" : layout.serverView()}
+          onViewChange={layout.setServerView}
+          onSelect={serverActions.select}
+          onAdd={serverActions.add}
+          onCreateLocal={serverActions.addMenuCreateLocal()}
+          onInstallServer={serverActions.addMenuInstallServer()}
+          addCreatesServer={serverActions.addCreatesServer()}
+          hiddenServers={serverActions.hiddenServers()}
+          credits={windowPage.creditsMenu()}
+          wrapped={wrapped.entry()}
+          {...serverActions.callbacks}
         />
-      }
-    />
+      </Show>
+      <Show when={movingCredits() ? creditWallet()?.movable : null}>
+        {(wallet) => (
+          <RailMoveCreditsDialog
+            calls={() => appPort().credits}
+            server={wallet()}
+            onChange={windowPage.adoptCredits}
+            onClose={() => setMovingCredits(false)}
+          />
+        )}
+      </Show>
+    </>
+  );
+  const railProps = () => ({
+    hidden: props.hidden,
+    current: current(),
+    pinned: railPinned(),
+    onPinChange: layout.setRailPinned,
+    usageRows: usageRows(),
+    usagePace: { shown: layout.usagePaceShown(), onChange: layout.setUsagePaceShown },
+    customAgentUsage: localAgentUsage(),
+    mediaCredits: mediaCredits(),
+    creditModels: creditModels(),
+    onMediaCredits: (provider: "sunra" | "higgsfield") => {
+      windowPage.leavePricing();
+      setPendingPluginConnect(false);
+      setPendingPluginSlug(provider);
+      setSkillsMarketplaceOpen(true);
+    },
+    onAgents: () => {
+      windowPage.showAgents();
+      if (layout.sidebarClosed()) layout.setSidebarClosed(false);
+    },
+    onDashboard: dashboardRailAction(),
+    onDashboardWindow: dashboardWindowAction(),
+    onWorkflows: () => windowPage.openWorkflows(null),
+    onPreloadWorkflows: () => void WorkflowsPage.preload(),
+    onSchedule: windowPage.openSchedule,
+    onTasks: tasksAvailable() ? windowPage.openTasks : undefined,
+    onUsage: windowPage.openUsage,
+    onLibrary: serverHasStorage(activeServer()) ? windowPage.openLibrary : undefined,
+    onProviders: openProviders(),
+    onCrm: crmRailAction(),
+    onCrmConnectors: crmConnectorsAction(),
+    onEmail: emailRailAction(),
+    onEmailWindow: emailWindowAction(),
+    onCredits: creditsRailAction(),
+    creditBalance: creditWallet()?.balance,
+    creditWelcome: creditWallet()?.welcome,
+    creditWalletName: creditWallet()?.name,
+    onCreditMove: creditMoveAction(),
+    onCreditPrices: () => openCreditPrices(appPort().openUrl),
+    creditAgents: creditAgents.agents(),
+    onCreditAgentsChange: creditAgents.change(),
+    creditAsk: creditAgents.ask(),
+    onCreditAskChange: creditAgents.changeAsk(),
+    hiddenItems: layout.railHidden(),
+    onHiddenChange: layout.setRailHidden,
+    onMarketplace: () => {
+      windowPage.leavePricing();
+      setSkillsMarketplaceOpen(true);
+    },
+    onSettings: (button: HTMLElement) =>
+      updateNotice() ? openAppSettings(button, "updates") : windowPage.openSettings(button),
+    settingsNotice: updateNotice(),
+    logo: logo(),
+    server: serverNode(),
+    help: (
+      <RailHelpMenu
+        version={whatsNew.state.version}
+        onOpenWhatsNew={whatsNew.reopen}
+        onOpenLink={(destination) => void appPort().openExternal(destination)}
+        onOpenUrl={appPort().openUrl}
+      />
+    ),
+  });
+  return (
+    <Show when={dockMode()} fallback={<PageRail {...railProps()} />}>
+      <PageDockFooter {...railProps()} />
+    </Show>
   );
 }

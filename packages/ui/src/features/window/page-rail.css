@@ -368,3 +368,79 @@
   > .agent-context-icon {
   color: var(--openbot-text-primary);
 }
+
+.window-dock-footer {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--openbot-space-1-5);
+  border-top: 1px solid var(--openbot-border);
+  padding: var(--openbot-space-2) var(--openbot-space-3);
+}
+
+.window-dock-footer[hidden] {
+  display: none;
+}
+
+.window-dock-left {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--openbot-space-1-5);
+}
+
+.window-dock-server-slot {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+}
+
+.window-dock-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--openbot-space-0-5);
+}
+
+.window-dock-pins {
+  display: flex;
+  align-items: center;
+  gap: var(--openbot-space-0-5);
+}
+
+.window-rail-button.window-dock-button {
+  width: var(--openbot-control-sm);
+  height: var(--openbot-control-sm);
+  border-radius: var(--openbot-radius-md);
+}
+
+.window-rail-button.window-dock-button > svg {
+  width: var(--openbot-icon-md);
+  height: var(--openbot-icon-md);
+}
+
+.window-dock-more-button {
+  position: relative;
+}
+
+.window-dock-overflow-dot,
+.window-rail-more-overflow-dot {
+  width: var(--openbot-space-1-5);
+  height: var(--openbot-space-1-5);
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-accent);
+}
+
+.window-dock-overflow-dot {
+  position: absolute;
+  top: var(--openbot-space-1);
+  inset-inline-end: var(--openbot-space-1);
+}
+
+.window-rail-more-overflow-dot {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}

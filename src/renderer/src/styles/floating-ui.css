@@ -1,0 +1,519 @@
+/* Floating minimal layout + macOS frosted sidebar */
+
+.app-window.app-window-floating {
+  --left-header-height: calc(var(--openbot-control-lg) + var(--openbot-space-4));
+  --top-row-padding-block: 0;
+}
+
+@media (min-width: 721px) {
+  html:has(.app-window.app-window-floating > .app-frame-edge.app-frame-platform-darwin),
+  body:has(.app-window.app-window-floating > .app-frame-edge.app-frame-platform-darwin) {
+    background: transparent;
+  }
+
+  .app-window.app-window-floating:has(> .app-frame-edge.app-frame-platform-darwin),
+  .app-window.app-window-floating > .app-frame-edge.app-frame-floating.app-frame-platform-darwin {
+    background: transparent;
+  }
+
+  .app-window.app-window-floating > .app-frame-edge.app-frame-floating.app-frame-platform-darwin::before {
+    inset-block: 0 var(--window-edge);
+    inset-inline-start: var(--left-panel-width, 0px);
+    background: var(--openbot-bg-canvas);
+    transition: inset-inline-start var(--panel-resize-duration, var(--openbot-duration-overlay))
+      cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .app-window.app-window-floating
+    > .app-frame-edge.app-frame-floating.app-frame-platform-darwin:is(
+      :not([data-window-page-kind="agents"]),
+      [data-window-page="tasks"]
+    )::before {
+    inset-inline-start: 0;
+  }
+}
+
+/* Frosted macOS glass left sidebar (falls back to tokenized surface when blur is unavailable) */
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating > .sidebar-floating {
+  --agent-avatar-outline: transparent;
+  background: var(--openbot-sidebar-solid);
+  border-inline-end: 1px solid var(--openbot-border);
+}
+
+@media (min-width: 721px) {
+  .app-window.app-window-floating > .app-frame-edge.app-frame-floating.app-frame-platform-darwin > .sidebar-floating {
+    background: var(--openbot-sidebar-frosted);
+    backdrop-filter: saturate(180%) blur(28px);
+    -webkit-backdrop-filter: saturate(180%) blur(28px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .app-window.app-window-floating > .app-frame-edge.app-frame-floating > .sidebar-floating {
+    background: var(--openbot-sidebar-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating > .sidebar-floating::before {
+  display: none;
+}
+
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating > .sidebar-floating .sidebar-topbar::after {
+  content: none;
+}
+
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating .sidebar-floating-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: var(--left-header-height);
+  min-height: var(--left-header-height);
+  padding-block: 0;
+  padding-inline: var(--openbot-space-3);
+  gap: var(--openbot-space-1-5);
+}
+
+.app-window.app-window-floating
+  > .app-frame-edge.app-frame-floating.app-frame-platform-darwin
+  .sidebar-floating-topbar {
+  padding-inline-start: calc(var(--openbot-space-8) * 2 + var(--openbot-space-3));
+}
+
+.app-window.app-window-floating .sidebar-floating-topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--openbot-space-1-5);
+  -webkit-app-region: no-drag;
+}
+
+.app-window.app-window-floating .sidebar-floating-topbar .sidebar-icon-button {
+  width: var(--openbot-control-lg);
+  height: var(--openbot-control-lg);
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-floating-pill-bg);
+  border: 1px solid var(--openbot-floating-pill-border);
+  box-shadow: var(--openbot-floating-pill-shadow);
+  color: var(--openbot-text-secondary);
+  transition:
+    background-color var(--openbot-duration-fast) var(--openbot-ease-out),
+    color var(--openbot-duration-fast) var(--openbot-ease-out);
+}
+
+@media (hover: hover) {
+  .app-window.app-window-floating .sidebar-floating-topbar .sidebar-icon-button:hover {
+    background: var(--openbot-floating-pill-hover);
+    color: var(--openbot-text-primary);
+  }
+}
+
+.app-window.app-window-floating .sidebar-floating-search-toggle.is-active {
+  background: var(--openbot-bg-control-active);
+  color: var(--openbot-text-primary);
+}
+
+/* Collapsible search + filter drawer below sidebar topbar */
+.app-window.app-window-floating .sidebar-search-drawer {
+  padding-top: 0;
+  padding-bottom: var(--openbot-space-2);
+}
+
+.app-window.app-window-floating .sidebar-floating .sidebar-tabs {
+  padding-bottom: var(--openbot-space-1-5);
+}
+
+/* Bottom-left sidebar dock footer */
+.app-window.app-window-floating .sidebar-floating .window-dock-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--openbot-border);
+  background: transparent;
+}
+
+/* Top-left floating window controls ([panel toggle] or [back to chat]) */
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating > .floating-window-controls {
+  position: absolute;
+  top: 0;
+  inset-inline-start: calc(var(--left-panel-width, 0px) + var(--openbot-space-4));
+  z-index: calc(var(--openbot-layer-dropdown) - 4);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--openbot-space-2);
+  height: var(--left-header-height);
+  pointer-events: none;
+  transition: inset-inline-start var(--panel-resize-duration, var(--openbot-duration-overlay))
+    cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating > .floating-window-controls > * {
+  pointer-events: auto;
+}
+
+.app-window.app-window-floating
+  > .app-frame-edge.app-frame-floating
+  > .sidebar-floating.sidebar-compact
+  .sidebar-topbar {
+  height: var(--left-header-height);
+  min-height: var(--left-header-height);
+  padding-block: 0;
+}
+
+.app-window.app-window-floating
+  > .app-frame-edge.app-frame-floating:is(:not([data-window-page-kind="agents"]), [data-window-page="tasks"])
+  > .floating-window-controls {
+  inset-inline-start: var(--openbot-space-4);
+}
+
+.app-window.app-window-floating
+  > .app-frame-edge.app-frame-floating.app-frame-platform-darwin:is(
+    :not([data-window-page-kind="agents"]),
+    [data-window-page="tasks"]
+  )
+  > .floating-window-controls {
+  inset-inline-start: calc(var(--openbot-space-8) * 2 + var(--openbot-space-4));
+}
+
+.app-window.app-window-floating
+  > .app-frame-edge.app-frame-floating.app-frame-platform-darwin.app-frame-sidebar-closed
+  > .floating-window-controls {
+  inset-inline-start: max(
+    calc(var(--left-panel-width, 0px) + var(--openbot-space-4)),
+    calc(var(--openbot-space-8) * 2 + var(--openbot-space-6))
+  );
+}
+
+.app-window.app-window-floating .floating-pill-icon {
+  width: var(--openbot-control-lg);
+  height: var(--openbot-control-lg);
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-floating-pill-bg);
+  border: 1px solid var(--openbot-floating-pill-border);
+  box-shadow: var(--openbot-floating-pill-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--openbot-text-secondary);
+}
+
+.app-window.app-window-floating .floating-pill-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--openbot-space-1-5);
+  height: var(--openbot-control-lg);
+  padding-inline: var(--openbot-space-3);
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-floating-pill-bg);
+  border: 1px solid var(--openbot-floating-pill-border);
+  box-shadow: var(--openbot-floating-pill-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--openbot-text-secondary);
+  font-size: var(--openbot-text-sm);
+}
+
+@media (hover: hover) {
+  .app-window.app-window-floating .floating-pill-icon:hover,
+  .app-window.app-window-floating .floating-pill-button:hover {
+    background: var(--openbot-floating-pill-hover);
+    color: var(--openbot-text-primary);
+  }
+}
+
+/* Conversation + Channel + Direct headers as centered, aligned floating pills */
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating .app-frame-panes {
+  background: var(--openbot-bg-canvas);
+}
+
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating .conversation-panel > .conversation-header,
+.app-window.app-window-floating
+  > .app-frame-edge.app-frame-floating
+  .direct-conversation
+  > .direct-conversation-header {
+  --top-row-shift: 0px;
+  --conversation-header-shift: 0px;
+  max-width: 100%;
+  margin-inline-start: 0;
+  height: var(--left-header-height);
+  min-height: var(--left-header-height);
+  padding-block: 0;
+  padding-inline: calc(var(--openbot-control-lg) + var(--openbot-space-6))
+    calc(var(--openbot-control-lg) + var(--openbot-space-6));
+  border-bottom: 0;
+  background: linear-gradient(to bottom, var(--openbot-bg-canvas) 55%, transparent);
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--openbot-space-3);
+}
+
+.app-window.app-window-floating
+  > .app-frame-edge.app-frame-floating.app-frame-platform-darwin.app-frame-sidebar-closed
+  :is(.conversation-panel > .conversation-header, .direct-conversation > .direct-conversation-header) {
+  padding-inline-start: calc(var(--openbot-control-lg) + var(--openbot-space-8));
+}
+
+.app-window.app-window-floating
+  > .app-frame-edge.app-frame-floating
+  .conversation-panel:has(> .side-panel-toggle-slot > [aria-expanded="true"])
+  > .conversation-header {
+  padding-inline-end: var(--openbot-space-4);
+}
+
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating .conversation-header > .tab-shape {
+  display: none;
+}
+
+.app-window.app-window-floating
+  > .app-frame-edge.app-frame-floating
+  .conversation-header
+  > .conversation-heading-group {
+  margin-inline: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--openbot-space-2);
+  min-width: 0;
+  max-width: 100%;
+  height: var(--openbot-control-lg);
+}
+
+.app-window.app-window-floating
+  > .app-frame-edge.app-frame-floating
+  .direct-conversation
+  > .direct-conversation-header
+  > * {
+  margin-inline: auto;
+}
+
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating .conversation-header .conversation-title,
+.app-window.app-window-floating
+  > .app-frame-edge.app-frame-floating
+  .conversation-header
+  .conversation-title.ui-button[data-tab] {
+  height: var(--openbot-control-lg);
+  min-height: var(--openbot-control-lg);
+  padding-inline: var(--openbot-space-3);
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-floating-pill-bg);
+  border: 1px solid var(--openbot-floating-pill-border);
+  box-shadow: var(--openbot-floating-pill-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--openbot-text-primary);
+}
+
+@media (hover: hover) {
+  .app-window.app-window-floating > .app-frame-edge.app-frame-floating .conversation-header .conversation-title:hover,
+  .app-window.app-window-floating
+    > .app-frame-edge.app-frame-floating
+    .conversation-header
+    .conversation-title.ui-button[data-tab]:hover {
+    background: var(--openbot-floating-pill-hover);
+  }
+}
+
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating .conversation-header .agent-threads-header {
+  display: inline-flex;
+  align-items: center;
+  height: var(--openbot-control-lg);
+  min-height: var(--openbot-control-lg);
+  padding-inline: var(--openbot-space-1-5);
+  gap: var(--openbot-space-1);
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-floating-pill-bg);
+  border: 1px solid var(--openbot-floating-pill-border);
+  box-shadow: var(--openbot-floating-pill-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.app-window.app-window-floating
+  > .app-frame-edge.app-frame-floating
+  .conversation-header
+  :is(.agent-threads-switcher, .agent-threads-tab) {
+  height: var(--openbot-control-sm);
+  border-radius: var(--openbot-radius-pill);
+  padding-inline: var(--openbot-space-2);
+}
+
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating .conversation-header .agent-threads-icon-button {
+  width: var(--openbot-control-sm);
+  height: var(--openbot-control-sm);
+  border-radius: var(--openbot-radius-pill);
+}
+
+/* Right header cluster: Model picker pill + icon-only pill buttons */
+.app-window.app-window-floating
+  > .app-frame-edge.app-frame-floating
+  .conversation-header
+  > .conversation-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--openbot-space-2);
+  height: var(--openbot-control-lg);
+  flex: none;
+}
+
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating .conversation-panel > .side-panel-toggle-slot {
+  top: 0;
+  height: var(--left-header-height);
+  padding-block: 0;
+  inset-inline-end: var(--openbot-space-4);
+  display: inline-flex;
+  align-items: center;
+}
+
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating .conversation-header .provider-model-trigger {
+  height: var(--openbot-control-lg);
+  min-height: var(--openbot-control-lg);
+  padding-inline: var(--openbot-space-3);
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-floating-pill-bg);
+  border: 1px solid var(--openbot-floating-pill-border);
+  box-shadow: var(--openbot-floating-pill-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--openbot-text-primary);
+}
+
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating .conversation-header .header-panel-toggle,
+.app-window.app-window-floating > .app-frame-edge.app-frame-floating .side-panel-toggle-slot > .side-panel-toggle {
+  width: var(--openbot-control-lg);
+  height: var(--openbot-control-lg);
+  min-width: var(--openbot-control-lg);
+  min-height: var(--openbot-control-lg);
+  padding: 0;
+  border-radius: var(--openbot-radius-pill);
+  background: var(--openbot-floating-pill-bg);
+  border: 1px solid var(--openbot-floating-pill-border);
+  box-shadow: var(--openbot-floating-pill-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--openbot-text-secondary);
+}
+
+.app-window.app-window-floating
+  > .app-frame-edge.app-frame-floating
+  .side-panel-toggle-slot
+  > .side-panel-toggle::before {
+  content: none;
+}
+
+@media (hover: hover) {
+  .app-window.app-window-floating
+    > .app-frame-edge.app-frame-floating
+    .conversation-header
+    :is(.provider-model-trigger, .header-panel-toggle):hover,
+  .app-window.app-window-floating
+    > .app-frame-edge.app-frame-floating
+    .side-panel-toggle-slot
+    > .side-panel-toggle:hover {
+    background: var(--openbot-floating-pill-hover);
+    border-color: var(--openbot-floating-pill-border);
+    color: var(--openbot-text-primary);
+  }
+}
+
+/* Full-screen secondary pages: hide left sidebar and position floating Back pill clearly */
+@media (min-width: 721px) {
+  .app-window.app-window-floating
+    > .app-frame-edge.app-frame-floating:is(:not([data-window-page-kind="agents"]), [data-window-page="tasks"])
+    > :is(.sidebar, .left-panel-resizer) {
+    display: none;
+  }
+
+  .app-window.app-window-floating
+    > .app-frame-edge.app-frame-floating:not([data-window-page-kind="agents"])
+    > .window-page {
+    position: absolute;
+    inset: 0;
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+    background: var(--openbot-bg-canvas);
+  }
+
+  .app-window.app-window-floating
+    > .app-frame-edge.app-frame-floating:not([data-window-page-kind="agents"])
+    > .window-page
+    .page-header {
+    height: var(--left-header-height);
+    min-height: var(--left-header-height);
+    padding-block: 0;
+    margin-inline-start: 0;
+    padding-inline-start: calc(var(--openbot-space-8) * 4 + var(--openbot-space-4));
+    border-bottom: 0;
+    background: transparent;
+  }
+
+  .app-window.app-window-floating
+    > .app-frame-edge.app-frame-floating.app-frame-platform-darwin:not([data-window-page-kind="agents"])
+    > .window-page
+    .page-header {
+    padding-inline-start: calc(var(--openbot-space-8) * 5 + var(--openbot-space-6));
+  }
+
+  .app-window.app-window-floating
+    > .app-frame-edge.app-frame-floating:not([data-window-page-kind="agents"])
+    > .window-page
+    .page-header-title {
+    display: inline-flex;
+    align-items: center;
+    height: var(--openbot-control-lg);
+    padding-inline: var(--openbot-space-3);
+    border-radius: var(--openbot-radius-pill);
+    background: var(--openbot-floating-pill-bg);
+    border: 1px solid var(--openbot-floating-pill-border);
+    box-shadow: var(--openbot-floating-pill-shadow);
+  }
+
+  .app-window.app-window-floating
+    > .app-frame-edge.app-frame-floating[data-window-page-kind="settings"]
+    > .window-page
+    > .settings-page
+    > .settings-page-nav {
+    padding-top: var(--left-header-height);
+  }
+
+  .app-window.app-window-floating
+    > .app-frame-edge.app-frame-floating.app-frame-platform-darwin[data-window-page="tasks"]
+    > .app-frame-panes
+    .tasks-page-header {
+    height: var(--left-header-height);
+    min-height: var(--left-header-height);
+    padding-block: 0;
+    margin-inline-start: calc(var(--openbot-space-8) * 2 + var(--openbot-space-4));
+  }
+}
+
+/* Message bubbles (assistant rounded card, keeping original user bubble colors & animations) */
+.app-window.app-window-floating
+  .message-entry-agent
+  .ui-bubble:not(.question-prompt-bubble, .approval-card, [data-variant="ghost"])
+  > .ui-bubble-content {
+  background: var(--openbot-assistant-bubble);
+  border: 1px solid var(--openbot-assistant-bubble-border);
+  border-radius: var(--openbot-radius-bubble);
+  padding: var(--openbot-space-3) var(--openbot-space-4);
+}
+
+.app-window.app-window-floating
+  .message-entry-agent
+  .ui-bubble:has(.message-markdown-table-scroll, .message-code-block) {
+  max-width: min(100%, 960px);
+}
+
+/* Floating bottom composer */
+.app-window.app-window-floating .composer-wrap {
+  background: linear-gradient(to top, var(--openbot-bg-canvas) 62%, transparent);
+  padding-top: var(--openbot-space-4);
+  padding-bottom: var(--openbot-space-4);
+}
+
+.app-window.app-window-floating .composer {
+  border-radius: var(--openbot-radius-bubble);
+  background: var(--openbot-floating-pill-bg);
+  border: 1px solid var(--openbot-floating-pill-border);
+  box-shadow: var(--openbot-floating-pill-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}

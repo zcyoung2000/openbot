@@ -7,7 +7,7 @@ import {
 } from "@openbot/contracts/app-appearance";
 import { type BrowserWindow, nativeTheme } from "electron";
 
-const LIGHT_WINDOW_BACKGROUND = "#f5f5f6";
+const LIGHT_WINDOW_BACKGROUND = "#fefefe";
 
 const GLASS_VIBRANCY = "under-window";
 
@@ -54,20 +54,23 @@ export function setInitialWindowGlass(transparentWindow: boolean): void {
   current = { ...current, transparentWindow };
 }
 
+const MAC_SIDEBAR_VIBRANCY = process.platform === "darwin";
+
 export function glassWindowOptions(
   darkColor: string,
 ): { vibrancy: typeof GLASS_VIBRANCY } | { backgroundColor: string } {
-  return current.transparentWindow
+  return current.transparentWindow || MAC_SIDEBAR_VIBRANCY
     ? { vibrancy: GLASS_VIBRANCY }
     : { backgroundColor: windowBackgroundColor(darkColor) };
 }
 
 export function followWindowGlass(window: BrowserWindow, darkColor: string): void {
-  let glass = current.transparentWindow;
+  let glass = current.transparentWindow || MAC_SIDEBAR_VIBRANCY;
   const update = () => {
     if (window.isDestroyed()) return;
-    if (current.transparentWindow !== glass) {
-      glass = current.transparentWindow;
+    const nextGlass = current.transparentWindow || MAC_SIDEBAR_VIBRANCY;
+    if (nextGlass !== glass) {
+      glass = nextGlass;
       window.setVibrancy(glass ? GLASS_VIBRANCY : null);
     }
     window.setBackgroundColor(glass ? "#00000000" : windowBackgroundColor(darkColor));

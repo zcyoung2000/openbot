@@ -46,18 +46,29 @@ function shouldAutoCompactSidebar(
   return window.innerWidth - serverRailWidth - panelWidth < CONVERSATION_MIN_WIDTH;
 }
 
-const RAIL_PINNED_BY_DEFAULT: ReadonlySet<PageRailPinnablePage> = new Set([
-  "tasks",
-  "workflows",
-  "usage",
-  "library",
-  "crm",
-  "email",
-]);
+const RAIL_PINNED_BY_DEFAULT: readonly PageRailPinnablePage[] = ["workflows", "usage", "library"];
+
+const RAIL_PIN_ORDER_STORAGE_KEY = "openbot:rail-pin-order";
 
 const railPinChoicesSchema = z.record(z.string(), z.boolean().optional().catch(undefined));
+const railPinOrderSchema = z.array(z.string()).catch([]);
 
 type RailPinChoices = z.infer<typeof railPinChoicesSchema>;
+
+function readRailPinOrder(): PageRailPinnablePage[] {
+  try {
+    const parsed = railPinOrderSchema.safeParse(
+      JSON.parse(window.localStorage.getItem(RAIL_PIN_ORDER_STORAGE_KEY) ?? "[]"),
+    );
+    if (!parsed.success) return [...RAIL_PINNED_BY_DEFAULT];
+    const valid = parsed.data.filter((page): page is PageRailPinnablePage =>
+      PAGE_RAIL_PINNABLE_PAGES.some((item) => item === page),
+    );
+    return valid.length > 0 ? valid : [...RAIL_PINNED_BY_DEFAULT];
+  } catch {
+    return [...RAIL_PINNED_BY_DEFAULT];
+  }
+}
 
 function readRailChoices(key: string): RailPinChoices {
   try {
@@ -104,9 +115,14 @@ const Layout = createSimpleContext({
     );
     const [sidebarChatOrder, setSidebarChatOrderSignal] = createSignal<SidebarChatOrder>(readSidebarChatOrder());
     const [railPinChoices, setRailPinChoices] = createSignal<RailPinChoices>(readRailPinChoices());
+    const [railPinOrder, setRailPinOrder] = createSignal<PageRailPinnablePage[]>(readRailPinOrder());
     const railPinned = createMemo(() => {
       const choices = railPinChoices();
-      return PAGE_RAIL_PINNABLE_PAGES.filter((page) => choices[page] ?? RAIL_PINNED_BY_DEFAULT.has(page));
+      const defaultSet = new Set<PageRailPinnablePage>(RAIL_PINNED_BY_DEFAULT);
+      const isPinned = (page: PageRailPinnablePage) => choices[page] ?? defaultSet.has(page);
+      const ordered = railPinOrder().filter(isPinned);
+      const rest = PAGE_RAIL_PINNABLE_PAGES.filter((page) => isPinned(page) && !ordered.includes(page));
+      return [...ordered, ...rest];
     });
     const [railHiddenChoices, setRailHiddenChoices] = createSignal<RailPinChoices>(readRailHiddenChoices());
     const railHidden = createMemo(() => {
@@ -181,8 +197,13 @@ const Layout = createSimpleContext({
     function setRailPinned(page: PageRailPinnablePage, pinned: boolean): void {
       const choices = { ...railPinChoices(), ...readRailPinChoices(), [page]: pinned };
       setRailPinChoices(choices);
+      const nextOrder = pinned
+        ? [page, ...railPinOrder().filter((item) => item !== page)]
+        : railPinOrder().filter((item) => item !== page);
+      setRailPinOrder(nextOrder);
       try {
         window.localStorage.setItem(RAIL_PINS_STORAGE_KEY, JSON.stringify(choices));
+        window.localStorage.setItem(RAIL_PIN_ORDER_STORAGE_KEY, JSON.stringify(nextOrder));
       } catch {}
     }
 

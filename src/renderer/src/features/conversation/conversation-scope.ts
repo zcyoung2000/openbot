@@ -746,7 +746,17 @@ export function createConversationViewScope(props: ConversationProps) {
     } else if (pane) openSidePanelPane(pane);
     else if (thread && selected === null) openPanelThread(thread);
     else if (opens(panes[0])) openSidePanelPane(panes[0]);
-    else setActiveRightPanel("side-panel");
+    else if (
+      startsBrowser &&
+      props.browserEnabled !== false &&
+      (!channel || channel.browserOwner() !== null || browserTabs().length > 0)
+    ) {
+      openSidePanelPane("browser");
+    } else if (props.agent || channel) {
+      setActiveRightPanel("settings");
+    } else {
+      setActiveRightPanel("side-panel");
+    }
   }
   function leavePanelThread(id: string, leave: () => void) {
     const shown = activeRightPanel() === "thread" && shownPanelThreadId() === id;

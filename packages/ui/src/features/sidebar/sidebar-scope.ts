@@ -17,6 +17,8 @@ export function createSidebarScope(props: SidebarProps) {
   const { announce, announceError, reorderAnnouncement } = createSidebarAnnouncementStore();
   let dragActive = () => false;
   const [pointerInList, setPointerInList] = createSignal(false);
+  const [filterDrawerOpen, setFilterDrawerOpen] = createSignal(false);
+  const toggleFilterDrawer = () => setFilterDrawerOpen((open) => !open);
   const [threadsOpenIds, setThreadsOpenIds] = createSignal<ReadonlySet<string>>(new Set());
   const agentThreadsOpen = (agentId: string) => threadsOpenIds().has(agentId);
   const toggleAgentThreads = (agentId: string) =>
@@ -233,6 +235,7 @@ export function createSidebarScope(props: SidebarProps) {
     emptyPinnedDropVisible: dragState.emptyPinnedDropVisible,
     endChatDragging,
     filterFolders,
+    filterDrawerOpen,
     filteredAgents,
     filteredChats,
     filteredChatsBySection,
@@ -282,6 +285,7 @@ export function createSidebarScope(props: SidebarProps) {
     startSectionDragging,
     stopSidebarDragging,
     toggleAgentThreads,
+    toggleFilterDrawer,
     unreadChats,
     updateSectionEditorName,
     updateSidebarNativeDrag,
