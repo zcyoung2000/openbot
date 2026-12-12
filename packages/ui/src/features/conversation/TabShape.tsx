@@ -139,21 +139,52 @@ export function TabShape(props: { selected: string; sized: string; scroller?: st
     const sizes = new ResizeObserver(place);
     const observed = new Set<Element>();
     const changes = new MutationObserver(changed);
-    changes.observe(row, { subtree: true, childList: true, attributes: true, attributeFilter: WATCHED_ATTRIBUTES });
-    const appearance = new MutationObserver(schedule);
-    appearance.observe(document.documentElement, { attributes: true, attributeFilter: ["data-openbot-window-glass"] });
-    sizes.observe(row);
-    row.addEventListener("transitionend", schedule);
-    row.addEventListener("animationend", schedule);
-    place();
-    return () => {
+    let active = false;
+    const detach = () => {
+      if (!active) return;
+      active = false;
       cancelAnimationFrame(frame);
+      frame = 0;
       changes.disconnect();
-      appearance.disconnect();
       sizes.disconnect();
+      observed.clear();
       list?.removeEventListener("scroll", place);
+      list = null;
       row.removeEventListener("transitionend", schedule);
       row.removeEventListener("animationend", schedule);
+    };
+    const attach = () => {
+      if (active) return;
+      active = true;
+      changes.observe(row, { subtree: true, childList: true, attributes: true, attributeFilter: WATCHED_ATTRIBUTES });
+      sizes.observe(row);
+      row.addEventListener("transitionend", schedule);
+      row.addEventListener("animationend", schedule);
+    };
+    const syncVisibility = () => {
+      if (getComputedStyle(element).display === "none") {
+        detach();
+        hide();
+        return;
+      }
+      attach();
+      place();
+    };
+    const appearance = new MutationObserver(syncVisibility);
+    appearance.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-openbot-window-glass", "data-openbot-floating-darwin"],
+    });
+    const desktopMedia =
+      typeof window !== "undefined" && typeof window.matchMedia === "function"
+        ? window.matchMedia("(min-width: 721px)")
+        : null;
+    desktopMedia?.addEventListener("change", syncVisibility);
+    syncVisibility();
+    return () => {
+      detach();
+      appearance.disconnect();
+      desktopMedia?.removeEventListener("change", syncVisibility);
     };
   });
   return <span ref={shape} class="tab-shape" aria-hidden="true" data-hidden="" />;

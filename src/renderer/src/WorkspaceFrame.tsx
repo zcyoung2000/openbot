@@ -5,7 +5,7 @@ import { type ServerPaywall, ServerPaywallScreen } from "@openbot/ui/features/se
 import { ServerPlanEndedScreen, serverPlanScreenShown } from "@openbot/ui/features/servers/ServerPlanEnd";
 import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
-import { omit, type ParentProps, Show } from "solid-js";
+import { createEffect, createMemo, omit, type ParentProps, Show } from "solid-js";
 import { type WindowPage, windowPageKind } from "./features/window/window-page-context";
 import { useLayout } from "./layout";
 import { LEFT_PANEL_COMPACT } from "./layout-constants";
@@ -15,6 +15,12 @@ import { WorkspaceLeftPanelResizer } from "./WorkspaceLeftPanelResizer";
 type TopRowControls = { history: boolean; toggle: boolean; update: boolean };
 
 const flag = (shown: boolean) => (shown ? "" : undefined);
+const floatingDarwinFrames = new Set<symbol>();
+
+function syncFloatingDarwinAttribute(): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.toggleAttribute("data-openbot-floating-darwin", floatingDarwinFrames.size > 0);
+}
 
 type WorkspaceFrameProps = ParentProps<
   {
@@ -42,6 +48,20 @@ export function WorkspaceFrame(props: WorkspaceFrameProps) {
   const platform = usePlatform();
   const layout = useLayout();
   const pageOpen = () => windowPageKind(props.windowPage) !== "agents";
+  const floatingDarwin = createMemo(() => props.floatingUi === true && platform.appInfo()?.platform === "darwin");
+  const floatingDarwinToken = Symbol("floating-darwin");
+  createEffect(
+    () => floatingDarwin(),
+    (active) => {
+      if (active) floatingDarwinFrames.add(floatingDarwinToken);
+      else floatingDarwinFrames.delete(floatingDarwinToken);
+      syncFloatingDarwinAttribute();
+      return () => {
+        floatingDarwinFrames.delete(floatingDarwinToken);
+        syncFloatingDarwinAttribute();
+      };
+    },
+  );
   const rest = omit(
     props,
     "compact",
@@ -72,6 +92,8 @@ export function WorkspaceFrame(props: WorkspaceFrameProps) {
     return paywall && server ? { paywall, server } : null;
   };
   const fullScreen = () => planScreenShown() || paywallView() !== null;
+  const sidebarToggleLabel = () => (layout.sidebarClosed() ? t("sidebar.topbar.expand") : t("sidebar.topbar.collapse"));
+  const sidebarToggleExpanded = () => (layout.sidebarClosed() ? "false" : "true");
   const leftPanelWidth = () => {
     if (fullScreen()) return 0;
     return compactWidth() ? LEFT_PANEL_COMPACT : layout.leftPanelWidth();
@@ -142,10 +164,10 @@ export function WorkspaceFrame(props: WorkspaceFrameProps) {
               variant="ghost"
               type="button"
               class="floating-pill-icon floating-sidebar-toggle"
-              label={layout.sidebarClosed() ? t("sidebar.topbar.expand") : t("sidebar.topbar.collapse")}
-              tooltip={layout.sidebarClosed() ? t("sidebar.topbar.expand") : t("sidebar.topbar.collapse")}
+              label={sidebarToggleLabel()}
+              tooltip={sidebarToggleLabel()}
               aria-controls="agent-sidebar"
-              aria-expanded={layout.sidebarClosed() ? "false" : "true"}
+              aria-expanded={sidebarToggleExpanded()}
               onClick={() => (layout.sidebarClosed() ? layout.expandSidebar() : layout.setSidebarClosed(true))}
             >
               <PanelLeft aria-hidden="true" />

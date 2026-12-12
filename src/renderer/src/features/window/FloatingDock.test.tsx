@@ -1,5 +1,8 @@
 import { LOCAL_SERVER_ID, type ServerSummary } from "@openbot/contracts/ipc";
-import { syncFloatingHeaderCenter } from "@openbot/ui/features/conversation/ConversationHeader";
+import {
+  observeFloatingHeaderCenter,
+  syncFloatingHeaderCenter,
+} from "@openbot/ui/features/conversation/ConversationHeader";
 import type { CreditsMenu } from "@openbot/ui/features/credits/credits-store";
 import { ServerMenu } from "@openbot/ui/features/servers/ServerMenu";
 import { PageDockFooter } from "@openbot/ui/features/window/PageRail";
@@ -186,6 +189,46 @@ describe("syncFloatingHeaderCenter", () => {
     syncFloatingHeaderCenter(header);
     expect(group.style.getPropertyValue("--floating-center-lead")).toBe("0px");
 
+    windowEl.remove();
+  });
+
+  it("coalesces bursts of ResizeObserver notifications into one sync per animation frame", () => {
+    const windowEl = document.createElement("div");
+    windowEl.className = "app-window-floating";
+    const header = document.createElement("header");
+    header.style.paddingLeft = "60px";
+    header.style.paddingRight = "60px";
+    header.style.columnGap = "12px";
+
+    const group = document.createElement("div");
+    group.className = "conversation-heading-group";
+    const actions = document.createElement("div");
+    actions.className = "conversation-header-actions";
+    header.append(group, actions);
+    windowEl.append(header);
+    document.body.append(windowEl);
+
+    stubHeaderWidth(header, 1000);
+    stubHeaderWidth(actions, 280);
+    stubHeaderWidth(group, 140);
+
+    const styleSpy = vi.spyOn(globalThis, "getComputedStyle");
+    const stop = observeFloatingHeaderCenter(header);
+    const initialCalls = styleSpy.mock.calls.length;
+
+    vi.useFakeTimers();
+    for (let index = 0; index < 20; index += 1) {
+      stubHeaderWidth(header, 900 + index);
+      TestResizeObserver.resize(header, "content-box");
+    }
+    expect(styleSpy.mock.calls.length).toBe(initialCalls);
+
+    vi.advanceTimersByTime(20);
+    expect(styleSpy.mock.calls.length).toBe(initialCalls + 1);
+    expect(group.style.getPropertyValue("--floating-center-lead")).toBe("330px");
+
+    stop();
+    styleSpy.mockRestore();
     windowEl.remove();
   });
 });

@@ -1036,6 +1036,7 @@ function SidePanelTabRow(
         as={ContextMenu.Trigger}
         ref={root}
         class={props.split ? "side-panel-header" : "window-drag side-panel-header"}
+        data-outer-toggle={props.outerToggle ? "" : undefined}
         value={selectedValue()}
         activationMode="automatic"
         onContextMenu={props.onTabMenu}

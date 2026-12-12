@@ -308,7 +308,7 @@ export function createMainWindowController({
       ...bounds,
       ...minimumSize,
       show: false,
-      ...glassWindowOptions(MAIN_WINDOW_DARK_BACKGROUND),
+      ...glassWindowOptions(MAIN_WINDOW_DARK_BACKGROUND, { sidebarVibrancy: true }),
       title:
         developmentProfile === "test-client"
           ? getTranslate()("window.localClientTitle")
@@ -328,7 +328,7 @@ export function createMainWindowController({
       },
     });
     hideMenuBar(window);
-    followWindowGlass(window, MAIN_WINDOW_DARK_BACKGROUND);
+    followWindowGlass(window, MAIN_WINDOW_DARK_BACKGROUND, { sidebarVibrancy: true });
 
     window.once("ready-to-show", () => {
       performance.mark("openbot:window-ready");

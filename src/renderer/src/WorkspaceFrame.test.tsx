@@ -63,4 +63,32 @@ describe("WorkspaceFrame floating controls", () => {
     expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Collapse sidebar" })).toBeNull();
   });
+
+  it("toggles data-openbot-floating-darwin on the document root for floating macOS frames", () => {
+    const view = render(() => (
+      <TextProvider locale="en" formatLocale={undefined}>
+        <PlatformProvider appInfo={TEST_APP_INFO}>
+          <LayoutProvider>
+            <WorkspaceFrame
+              compact={false}
+              floatingUi
+              blockedServer={null}
+              onRetryServer={vi.fn(async () => undefined)}
+              planDeletesAt={() => null}
+              left={<div />}
+              windowPage="agents"
+              onBackToAgents={vi.fn()}
+              topRowControls={{ history: false, toggle: false, update: false }}
+            >
+              <div />
+            </WorkspaceFrame>
+          </LayoutProvider>
+        </PlatformProvider>
+      </TextProvider>
+    ));
+
+    expect(document.documentElement.hasAttribute("data-openbot-floating-darwin")).toBe(true);
+    view.unmount();
+    expect(document.documentElement.hasAttribute("data-openbot-floating-darwin")).toBe(false);
+  });
 });

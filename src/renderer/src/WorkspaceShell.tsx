@@ -490,9 +490,9 @@ export function WorkspaceShell(props: {
                   peopleEnabled={activePeopleEnabled()}
                   floatingUi={floatingUi()}
                   dockFooter={
-                    floatingUi() && !remoteDesktopWorkspaceVisible() ? (
-                      <WorkspacePageRail hidden={false} mode="dock" />
-                    ) : undefined
+                    <Show when={floatingUi()}>
+                      <WorkspacePageRail hidden={remoteDesktopWorkspaceVisible()} mode="dock" />
+                    </Show>
                   }
                 />
               </Show>

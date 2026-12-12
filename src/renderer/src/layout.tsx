@@ -47,6 +47,7 @@ function shouldAutoCompactSidebar(
 }
 
 const RAIL_PINNED_BY_DEFAULT: readonly PageRailPinnablePage[] = ["workflows", "usage", "library"];
+const DEFAULT_RAIL_PINNED_SET: ReadonlySet<PageRailPinnablePage> = new Set(RAIL_PINNED_BY_DEFAULT);
 
 const RAIL_PIN_ORDER_STORAGE_KEY = "openbot:rail-pin-order";
 
@@ -118,8 +119,7 @@ const Layout = createSimpleContext({
     const [railPinOrder, setRailPinOrder] = createSignal<PageRailPinnablePage[]>(readRailPinOrder());
     const railPinned = createMemo(() => {
       const choices = railPinChoices();
-      const defaultSet = new Set<PageRailPinnablePage>(RAIL_PINNED_BY_DEFAULT);
-      const isPinned = (page: PageRailPinnablePage) => choices[page] ?? defaultSet.has(page);
+      const isPinned = (page: PageRailPinnablePage) => choices[page] ?? DEFAULT_RAIL_PINNED_SET.has(page);
       const ordered = railPinOrder().filter(isPinned);
       const rest = PAGE_RAIL_PINNABLE_PAGES.filter((page) => isPinned(page) && !ordered.includes(page));
       return [...ordered, ...rest];

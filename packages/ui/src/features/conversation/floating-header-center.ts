@@ -33,14 +33,16 @@ export function syncFloatingHeaderCenter(
   const group = header.querySelector<HTMLElement>(selectors.group);
   if (!group) return;
 
-  if (!header.closest(".app-window-floating") || header.clientWidth <= 0) {
-    group.style.removeProperty(FLOATING_LEAD_PROPERTY);
+  const headerWidth = header.clientWidth;
+  if (headerWidth <= 0 || !header.closest(".app-window-floating")) {
+    if (group.style.getPropertyValue(FLOATING_LEAD_PROPERTY)) {
+      group.style.removeProperty(FLOATING_LEAD_PROPERTY);
+    }
     return;
   }
 
   const style = getComputedStyle(header);
   const rtl = style.direction === "rtl";
-  const headerWidth = header.clientWidth;
   const paddingStart =
     Number.parseFloat((rtl ? style.paddingRight : style.paddingLeft) || style.paddingInlineStart) || 0;
   const paddingEnd = Number.parseFloat((rtl ? style.paddingLeft : style.paddingRight) || style.paddingInlineEnd) || 0;
@@ -63,13 +65,24 @@ export function observeFloatingHeaderCenter(
   header: HTMLElement,
   selectors: FloatingHeaderCenterSelectors = DEFAULT_SELECTORS,
 ): () => void {
+  let frame = 0;
   const update = () => syncFloatingHeaderCenter(header, selectors);
-  const observer = new ResizeObserver(update);
+  const schedule = () => {
+    if (frame !== 0) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      update();
+    });
+  };
+  const observer = new ResizeObserver(schedule);
   observer.observe(header);
   const group = header.querySelector<HTMLElement>(selectors.group);
   const actions = header.querySelector<HTMLElement>(selectors.actions);
   if (group) observer.observe(group);
   if (actions) observer.observe(actions);
   update();
-  return () => observer.disconnect();
+  return () => {
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+  };
 }

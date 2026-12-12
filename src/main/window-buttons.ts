@@ -21,9 +21,10 @@ export function followWindowButtonSide(
 ): void {
   if (process.platform !== "darwin") return;
   let mirrored = false;
+  const nativeDirection = chromiumDirection();
   const place = (): void => {
     if (window.isDestroyed()) return;
-    const mirror = direction() !== chromiumDirection();
+    const mirror = direction() !== nativeDirection;
     if (!mirror && !mirrored) return;
     mirrored = mirror;
     const x = mirror ? window.getBounds().width - inset.x - WINDOW_BUTTON_GROUP_WIDTH : inset.x;

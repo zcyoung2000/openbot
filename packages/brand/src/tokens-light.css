@@ -148,47 +148,15 @@
 
   --openbot-assistant-bubble: #f4f4f3;
   --openbot-assistant-bubble-border: rgba(20, 20, 20, 0.06);
-  --openbot-floating-pill-bg: linear-gradient(
-    165deg,
-    rgba(255, 255, 255, 0.68) 0%,
-    rgba(255, 255, 255, 0.42) 52%,
-    rgba(246, 248, 252, 0.54) 100%
-  );
-  --openbot-floating-pill-hover: linear-gradient(
-    165deg,
-    rgba(255, 255, 255, 0.82) 0%,
-    rgba(255, 255, 255, 0.58) 52%,
-    rgba(246, 248, 252, 0.68) 100%
-  );
-  --openbot-floating-pill-border: rgba(255, 255, 255, 0.72);
-  --openbot-floating-pill-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.52),
-    inset 0 0 12px rgba(255, 255, 255, 0.34),
-    0 0 0 1px rgba(15, 23, 42, 0.08),
-    0 8px 24px rgba(15, 23, 42, 0.08),
-    0 2px 6px rgba(15, 23, 42, 0.04);
-  --openbot-liquid-composer-bg: linear-gradient(
-    170deg,
-    rgba(255, 255, 255, 0.66) 0%,
-    rgba(255, 255, 255, 0.44) 55%,
-    rgba(245, 247, 252, 0.56) 100%
-  );
-  --openbot-liquid-composer-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.48),
-    inset 0 0 18px rgba(255, 255, 255, 0.32),
-    0 0 0 1px rgba(15, 23, 42, 0.08),
-    0 12px 34px rgba(15, 23, 42, 0.1),
-    0 2px 8px rgba(15, 23, 42, 0.05);
-  --openbot-liquid-composer-focus-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.58),
-    inset 0 0 20px rgba(255, 255, 255, 0.38),
-    0 0 0 1px rgba(15, 23, 42, 0.14),
-    0 14px 38px rgba(15, 23, 42, 0.13),
-    0 3px 10px rgba(15, 23, 42, 0.06);
-  --openbot-liquid-backdrop-filter: blur(22px) saturate(190%) brightness(1.03);
+  --openbot-floating-pill-bg: linear-gradient(165deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 250, 253, 0.9) 100%);
+  --openbot-floating-pill-hover: linear-gradient(165deg, rgba(255, 255, 255, 0.98) 0%, rgba(242, 245, 250, 0.96) 100%);
+  --openbot-floating-pill-border: rgba(15, 23, 42, 0.09);
+  --openbot-floating-pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 10px rgba(15, 23, 42, 0.07);
+  --openbot-liquid-composer-bg: linear-gradient(170deg, rgba(255, 255, 255, 0.95) 0%, rgba(247, 249, 253, 0.92) 100%);
+  --openbot-liquid-composer-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 6px 20px rgba(15, 23, 42, 0.08);
+  --openbot-liquid-composer-focus-border: rgba(15, 23, 42, 0.16);
+  --openbot-liquid-composer-focus-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 8px 24px rgba(15, 23, 42, 0.11);
+  --openbot-liquid-backdrop-filter: none;
   --openbot-sidebar-solid: #eef1f1;
   --openbot-sidebar-frosted: rgba(238, 241, 241, 0.28);
 }

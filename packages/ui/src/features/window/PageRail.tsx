@@ -569,7 +569,7 @@ export interface PageRailProps {
   onHiddenChange?: ((item: PageRailHideableItem, hidden: boolean) => void) | undefined;
   onSettings: (button: HTMLElement) => void;
   settingsNotice?: string | undefined;
-  help: JSX.Element;
+  help?: JSX.Element | undefined;
   server?: JSX.Element;
   logo?: { variant: AppLogoVariant; href?: string | undefined } | undefined;
 }
@@ -608,17 +608,30 @@ function RailMoreMenu(props: {
     anchor = next ? trigger?.getBoundingClientRect() : undefined;
     setOpen(next);
   };
-  const pinned = (page: PageRailPinnablePage) => props.pinned.includes(page);
-  const overflowed = (page: PageRailPinnablePage) => props.overflowIds?.includes(page) === true;
+  const pinnedSet = createMemo(() => new Set(props.pinned));
+  const overflowSet = createMemo(() => new Set(props.overflowIds ?? []));
+  const pinned = (page: PageRailPinnablePage) => pinnedSet().has(page);
+  const overflowed = (page: PageRailPinnablePage) => overflowSet().has(page);
   const hasOverflow = () => (props.overflowIds?.length ?? 0) > 0;
-  const currentInMenu = () =>
-    props.pages.some((page) => page.id === props.current && (!pinned(page.id) || overflowed(page.id)));
+  const currentInMenu = createMemo(() => {
+    const current = props.current;
+    if (!current) return false;
+    const pinnedPages = pinnedSet();
+    const overflowPages = overflowSet();
+    return props.pages.some((page) => page.id === current && (!pinnedPages.has(page.id) || overflowPages.has(page.id)));
+  });
   const orderedPages = createMemo(() => {
     if (!props.dock) return props.pages;
-    const overflowSet = new Set(props.overflowIds ?? []);
-    const overflowList = props.pages.filter((page) => overflowSet.has(page.id));
-    const unpinnedList = props.pages.filter((page) => !pinned(page.id));
-    const visibleList = props.pages.filter((page) => pinned(page.id) && !overflowSet.has(page.id));
+    const pinnedPages = pinnedSet();
+    const overflowPages = overflowSet();
+    const overflowList: RailPage[] = [];
+    const unpinnedList: RailPage[] = [];
+    const visibleList: RailPage[] = [];
+    for (const page of props.pages) {
+      if (overflowPages.has(page.id)) overflowList.push(page);
+      else if (!pinnedPages.has(page.id)) unpinnedList.push(page);
+      else visibleList.push(page);
+    }
     return [...overflowList, ...unpinnedList, ...visibleList];
   });
   return (
@@ -679,15 +692,18 @@ function RailMoreMenu(props: {
           <Show when={(props.extraItems?.length ?? 0) > 0}>
             <DropdownMenu.Separator />
             <For each={props.extraItems ?? []} keyed={(item) => item.id}>
-              {(item) => (
-                <DropdownMenu.Item
-                  aria-current={item().current ? "page" : undefined}
-                  onSelectAfterClose={() => trigger && item().onOpen(trigger)}
-                >
-                  <Dynamic component={item().icon} class="agent-context-icon size-4" aria-hidden="true" />
-                  <span>{item().label}</span>
-                </DropdownMenu.Item>
-              )}
+              {(item) => {
+                const isCurrent = () => ((item().current ?? props.current === item().id) ? "page" : undefined);
+                return (
+                  <DropdownMenu.Item
+                    aria-current={isCurrent()}
+                    onSelectAfterClose={() => trigger && item().onOpen(trigger)}
+                  >
+                    <Dynamic component={item().icon} class="agent-context-icon size-4" aria-hidden="true" />
+                    <span>{item().label}</span>
+                  </DropdownMenu.Item>
+                );
+              }}
             </For>
           </Show>
         </DropdownMenu.Content>
@@ -1029,6 +1045,14 @@ const MAX_DOCK_PINNED_SLOTS = 3;
 const DOCK_SLOT_ESTIMATE_PX = 30;
 const DOCK_RESERVED_PX = 90;
 
+function samePageIds(a: readonly PageRailPinnablePage[], b: readonly PageRailPinnablePage[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let index = 0; index < a.length; index += 1) {
+    if (a[index] !== b[index]) return false;
+  }
+  return true;
+}
+
 export function PageDockFooter(props: PageRailProps) {
   const { t } = useText();
   const rings = createMemo(() => buildUsageRings(props.usageRows));
@@ -1042,16 +1066,27 @@ export function PageDockFooter(props: PageRailProps) {
     if (!footerEl || !leftEl) return;
     const footer = footerEl;
     const left = leftEl;
+    let lastFooterWidth = -1;
+    let lastLeftWidth = -1;
     const measure = () => {
-      if (footer.clientWidth <= 0 || footer.closest("[hidden]")) return;
-      const available = footer.clientWidth - left.offsetWidth - DOCK_RESERVED_PX;
+      const footerWidth = footer.clientWidth;
+      if (footerWidth <= 0) return;
+      const leftWidth = left.offsetWidth;
+      if (footerWidth === lastFooterWidth && leftWidth === lastLeftWidth) return;
+      if (footer.closest("[hidden]")) return;
+      lastFooterWidth = footerWidth;
+      lastLeftWidth = leftWidth;
+      const available = footerWidth - leftWidth - DOCK_RESERVED_PX;
       const slots = Math.max(0, Math.min(MAX_DOCK_PINNED_SLOTS, Math.floor(available / DOCK_SLOT_ESTIMATE_PX)));
       setPinSlots(slots);
     };
     let frame = 0;
     const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(measure);
+      if (frame !== 0) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        measure();
+      });
     });
     observer.observe(footer);
     observer.observe(left);
@@ -1071,10 +1106,12 @@ export function PageDockFooter(props: PageRailProps) {
   });
 
   const visiblePinned = createMemo(() => pinnedPages().slice(0, pinSlots()));
-  const overflowPinnedIds = createMemo(() =>
-    pinnedPages()
-      .slice(pinSlots())
-      .map((page) => page.id),
+  const overflowPinnedIds = createMemo(
+    () =>
+      pinnedPages()
+        .slice(pinSlots())
+        .map((page) => page.id),
+    { equals: samePageIds },
   );
 
   const extraMoreItems = createMemo(() => {
@@ -1082,7 +1119,6 @@ export function PageDockFooter(props: PageRailProps) {
       id: string;
       label: string;
       icon: typeof Bot;
-      current?: boolean;
       onOpen: (button: HTMLElement) => void;
     }[] = [];
     const onMarketplace = props.onMarketplace;
@@ -1091,7 +1127,6 @@ export function PageDockFooter(props: PageRailProps) {
         id: "marketplace",
         label: t("app.rail.marketplace"),
         icon: Store,
-        current: props.current === "marketplace",
         onOpen: () => onMarketplace(),
       });
     }
@@ -1101,7 +1136,6 @@ export function PageDockFooter(props: PageRailProps) {
         id: "credits",
         label: t("app.rail.credits"),
         icon: Sparkles,
-        current: props.current === "credits",
         onOpen: () => onCredits(),
       });
     }

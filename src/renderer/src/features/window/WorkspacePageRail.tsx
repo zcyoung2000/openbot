@@ -4,7 +4,7 @@ import { CRM_CAPABILITY } from "@openbot/contracts/team-protocol/crm-v1";
 import { creditsRailWallet } from "@openbot/ui/features/credits/credits-store";
 import { RailMoveCreditsDialog } from "@openbot/ui/features/credits/MoveCreditsDialog";
 import { ServerMenu } from "@openbot/ui/features/servers/ServerMenu";
-import { PageDockFooter, PageRail, type PageRailPage, type PageRailProps } from "@openbot/ui/features/window/PageRail";
+import { PageDockFooter, PageRail, type PageRailPage } from "@openbot/ui/features/window/PageRail";
 import { useText } from "@openbot/ui/text";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, Show } from "solid-js";
@@ -54,80 +54,114 @@ export function WorkspacePageRail(props: { hidden: boolean; mode?: "rail" | "doc
   const platform = usePlatform();
   const serverActions = useServerActions();
   const { openServerSettings, serverSettingsTarget, serverSettingsShownSection } = useServerSettings();
-  const logo = () => {
+  const logo = createMemo(() => {
     const info = platform.appInfo();
     return info && info.platform !== "darwin" ? { variant: info.variant } : undefined;
-  };
+  });
   const usageRows = usePlanLimitRows();
+  const usagePace = createMemo(() => ({
+    shown: layout.usagePaceShown(),
+    onChange: layout.setUsagePaceShown,
+  }));
   const mediaCredits = createWorkflowMediaCredits(
     () => (windowPage.page() === "workflows" ? usage.state.serverId : null),
     desktopMediaCredits,
   );
   const { customAgentUsage } = useCustomAgents();
-  const localAgentUsage = () => (activeServer()?.kind === "local" ? customAgentUsage() : []);
-  const updateNotice = () => {
+  const localAgentUsage = createMemo(() => (activeServer()?.kind === "local" ? customAgentUsage() : []));
+  const updateNotice = createMemo(() => {
     const phase = updates.status().phase;
     if (!layout.leftPanelCompact() || !isUpdateActivePhase(phase)) return undefined;
     return text.t(phase === "ready" || phase === "installing" ? "account.update.ready" : "account.update.available");
-  };
-  const tasksAvailable = () => {
+  });
+  const tasksAvailable = createMemo(() => {
     const server = activeServer();
     return !server || server.kind === "local" || serverSupportsCapability(server, AGENT_TASKS_CAPABILITY);
-  };
-  const openProviders = () => {
+  });
+  const libraryAvailable = createMemo(() => serverHasStorage(activeServer()));
+  const providerSettingsServerId = createMemo(() => {
     const server = activeServer();
-    if (!server || !activeServerHasProviderSettings(server)) return undefined;
-    return (button: HTMLElement) => openServerSettings(server.id, button, "providers");
-  };
-  const crmShown = () => serverCanAdminister(activeServer(), CRM_CAPABILITY) && usage.crmEnabled() === true;
-  function crmRailAction(): ((button: HTMLElement) => void) | undefined {
-    return crmShown() ? windowPage.openCrm : undefined;
-  }
-  function emailRailAction(): ((button: HTMLElement) => void) | undefined {
-    return serverHasEmail(activeServer()) && usage.emailEnabled() === true ? windowPage.openEmail : undefined;
-  }
-  function emailWindowAction(): (() => void) | undefined {
+    return server && activeServerHasProviderSettings(server) ? server.id : null;
+  });
+  const crmShown = createMemo(() => serverCanAdminister(activeServer(), CRM_CAPABILITY) && usage.crmEnabled() === true);
+  const emailShown = createMemo(() => serverHasEmail(activeServer()) && usage.emailEnabled() === true);
+  const emailWindowServerId = createMemo(() => {
     const server = activeServer();
-    if (!server || !emailRailAction() || !platform.appInfo() || platform.secondaryWindow) return undefined;
-    return () => void appPort().openEmailWindow({ serverId: server.id });
-  }
-  function dashboardRailAction(): ((button: HTMLElement) => void) | undefined {
-    return serverHasDashboard(activeServer()) ? windowPage.openDashboard : undefined;
-  }
-  function dashboardWindowAction(): (() => void) | undefined {
+    if (!server || !emailShown() || !platform.appInfo() || platform.secondaryWindow) return null;
+    return server.id;
+  });
+  const dashboardShown = createMemo(() => serverHasDashboard(activeServer()));
+  const dashboardWindowServerId = createMemo(() => {
     const server = activeServer();
-    if (!server || !dashboardRailAction() || !platform.appInfo() || platform.secondaryWindow) return undefined;
-    return () => void appPort().openDashboardWindow({ serverId: server.id });
-  }
+    if (!server || !dashboardShown() || !platform.appInfo() || platform.secondaryWindow) return null;
+    return server.id;
+  });
   const dashboardCards = createDashboardCardCount(() => {
     const server = activeServer();
     return serverHasDashboard(server) ? server.id : null;
   }, dashboardPort);
-  const creditWallet = () => {
+  const creditWallet = createMemo(() => {
     const menu = windowPage.creditsMenu();
     return creditsRailWallet(menu.state, activeServer() ?? null, menu.localServerId);
-  };
+  });
   const [movingCredits, setMovingCredits] = createSignal(false);
-  function creditsRailAction(): (() => void) | undefined {
-    return windowPage.creditsAvailable() ? () => windowPage.openCredits(creditWallet()?.serverId ?? null) : undefined;
-  }
-  function creditMoveAction(): (() => void) | undefined {
-    return creditWallet()?.movable ? () => setMovingCredits(true) : undefined;
-  }
+  const creditsAvailable = createMemo(() => windowPage.creditsAvailable());
+  const creditMovable = createMemo(() => Boolean(creditWallet()?.movable));
   const creditAgents = createCreditAgentsRail({
     server: activeServer,
-    shown: () => windowPage.creditsAvailable(),
+    shown: () => creditsAvailable(),
     calls: window.openbot.hostAdmin,
     asks: {
       readMuted: (serverId) => window.openbot.agent.readCreditsAskMuted(serverId),
       setMuted: (muted, serverId) => window.openbot.agent.setCreditsAskMuted({ muted }, serverId),
     },
   });
-  function crmConnectorsAction(): ((button: HTMLElement) => void) | undefined {
-    if (!crmShown()) return undefined;
-    return (button) => windowPage.openCrm(button, true);
-  }
-  const current = (): PageRailPage | null => {
+  const handleMediaCredits = (provider: "sunra" | "higgsfield") => {
+    windowPage.leavePricing();
+    setPendingPluginConnect(false);
+    setPendingPluginSlug(provider);
+    setSkillsMarketplaceOpen(true);
+  };
+  const handleAgents = () => {
+    windowPage.showAgents();
+    if (layout.sidebarClosed()) layout.setSidebarClosed(false);
+  };
+  const handleWorkflows = () => windowPage.openWorkflows(null);
+  const handlePreloadWorkflows = () => void WorkflowsPage.preload();
+  const handleCreditPrices = () => openCreditPrices(appPort().openUrl);
+  const handleMarketplace = () => {
+    windowPage.leavePricing();
+    setSkillsMarketplaceOpen(true);
+  };
+  const handleSettings = (button: HTMLElement) =>
+    updateNotice() ? openAppSettings(button, "updates") : windowPage.openSettings(button);
+  const handleCrmConnectors = (button: HTMLElement) => windowPage.openCrm(button, true);
+  const handleCredits = () => windowPage.openCredits(creditWallet()?.serverId ?? null);
+  const handleCreditMove = () => setMovingCredits(true);
+  const handleProviders = (button: HTMLElement) => {
+    const serverId = providerSettingsServerId();
+    if (serverId) openServerSettings(serverId, button, "providers");
+  };
+  const handleEmailWindow = () => {
+    const serverId = emailWindowServerId();
+    if (serverId) void appPort().openEmailWindow({ serverId });
+  };
+  const handleDashboardWindow = () => {
+    const serverId = dashboardWindowServerId();
+    if (serverId) void appPort().openDashboardWindow({ serverId });
+  };
+  const onDashboard = createMemo(() => (dashboardShown() ? windowPage.openDashboard : undefined));
+  const onDashboardWindow = createMemo(() => (dashboardWindowServerId() ? handleDashboardWindow : undefined));
+  const onTasks = createMemo(() => (tasksAvailable() ? windowPage.openTasks : undefined));
+  const onLibrary = createMemo(() => (libraryAvailable() ? windowPage.openLibrary : undefined));
+  const onProviders = createMemo(() => (providerSettingsServerId() ? handleProviders : undefined));
+  const onCrm = createMemo(() => (crmShown() ? windowPage.openCrm : undefined));
+  const onCrmConnectors = createMemo(() => (crmShown() ? handleCrmConnectors : undefined));
+  const onEmail = createMemo(() => (emailShown() ? windowPage.openEmail : undefined));
+  const onEmailWindow = createMemo(() => (emailWindowServerId() ? handleEmailWindow : undefined));
+  const onCredits = createMemo(() => (creditsAvailable() ? handleCredits : undefined));
+  const onCreditMove = createMemo(() => (creditMovable() ? handleCreditMove : undefined));
+  const current = createMemo((): PageRailPage | null => {
     const page = windowPage.page();
     if (page === "agents") return "agents";
     if (page === "server-settings") {
@@ -136,21 +170,24 @@ export function WorkspacePageRail(props: { hidden: boolean; mode?: "rail" | "doc
       return providers ? "providers" : null;
     }
     return page === "pricing" ? null : page;
-  };
+  });
   const railPinned = createMemo(() =>
     layout.railPinnedWithContent(dashboardCards() > 0 || current() === "dashboard" ? ["dashboard"] : []),
   );
   const dockMode = () => props.mode === "dock";
+  const activeServerName = () => activeServer()?.name ?? text.t("sidebar.topbar.localServer");
+  const movingCreditWallet = () => (movingCredits() ? (creditWallet()?.movable ?? null) : null);
   function renderServer(dock: boolean): JSX.Element {
+    const serverView = () => (dock ? "menu" : layout.serverView());
     return (
       <>
         <Show when={platform.appInfo()}>
           <ServerMenu
             rail={!dock}
             dock={dock}
-            serverName={activeServer()?.name ?? text.t("sidebar.topbar.localServer")}
+            serverName={activeServerName()}
             servers={serverActions.orderedServers()}
-            view={dock ? "menu" : layout.serverView()}
+            view={serverView()}
             onViewChange={layout.setServerView}
             onSelect={serverActions.select}
             onAdd={serverActions.add}
@@ -163,7 +200,7 @@ export function WorkspacePageRail(props: { hidden: boolean; mode?: "rail" | "doc
             {...serverActions.callbacks}
           />
         </Show>
-        <Show when={movingCredits() ? creditWallet()?.movable : null}>
+        <Show when={movingCreditWallet()}>
           {(wallet) => (
             <RailMoveCreditsDialog
               calls={() => appPort().credits}
@@ -176,79 +213,91 @@ export function WorkspacePageRail(props: { hidden: boolean; mode?: "rail" | "doc
       </>
     );
   }
-  function renderHelp(): JSX.Element {
+  function RailView() {
     return (
-      <RailHelpMenu
-        version={whatsNew.state.version}
-        onOpenWhatsNew={whatsNew.reopen}
-        onOpenLink={(destination) => void appPort().openExternal(destination)}
-        onOpenUrl={appPort().openUrl}
+      <PageRail
+        hidden={props.hidden}
+        current={current()}
+        pinned={railPinned()}
+        onPinChange={layout.setRailPinned}
+        usageRows={usageRows()}
+        usagePace={usagePace()}
+        customAgentUsage={localAgentUsage()}
+        mediaCredits={mediaCredits()}
+        creditModels={creditModels()}
+        onMediaCredits={handleMediaCredits}
+        onAgents={handleAgents}
+        onDashboard={onDashboard()}
+        onDashboardWindow={onDashboardWindow()}
+        onWorkflows={handleWorkflows}
+        onPreloadWorkflows={handlePreloadWorkflows}
+        onSchedule={windowPage.openSchedule}
+        onTasks={onTasks()}
+        onUsage={windowPage.openUsage}
+        onLibrary={onLibrary()}
+        onProviders={onProviders()}
+        onCrm={onCrm()}
+        onCrmConnectors={onCrmConnectors()}
+        onEmail={onEmail()}
+        onEmailWindow={onEmailWindow()}
+        onCredits={onCredits()}
+        creditBalance={creditWallet()?.balance}
+        creditWelcome={creditWallet()?.welcome}
+        creditWalletName={creditWallet()?.name}
+        onCreditMove={onCreditMove()}
+        onCreditPrices={handleCreditPrices}
+        creditAgents={creditAgents.agents()}
+        onCreditAgentsChange={creditAgents.change()}
+        creditAsk={creditAgents.ask()}
+        onCreditAskChange={creditAgents.changeAsk()}
+        hiddenItems={layout.railHidden()}
+        onHiddenChange={layout.setRailHidden}
+        onMarketplace={handleMarketplace}
+        onSettings={handleSettings}
+        settingsNotice={updateNotice()}
+        logo={logo()}
+        server={renderServer(false)}
+        help={
+          <RailHelpMenu
+            version={whatsNew.state.version}
+            onOpenWhatsNew={whatsNew.reopen}
+            onOpenLink={(destination) => void appPort().openExternal(destination)}
+            onOpenUrl={appPort().openUrl}
+          />
+        }
       />
     );
   }
-  const railProps = (): Omit<PageRailProps, "server" | "help"> => ({
-    hidden: props.hidden,
-    current: current(),
-    pinned: railPinned(),
-    onPinChange: layout.setRailPinned,
-    usageRows: usageRows(),
-    usagePace: { shown: layout.usagePaceShown(), onChange: layout.setUsagePaceShown },
-    customAgentUsage: localAgentUsage(),
-    mediaCredits: mediaCredits(),
-    creditModels: creditModels(),
-    onMediaCredits: (provider: "sunra" | "higgsfield") => {
-      windowPage.leavePricing();
-      setPendingPluginConnect(false);
-      setPendingPluginSlug(provider);
-      setSkillsMarketplaceOpen(true);
-    },
-    onAgents: () => {
-      windowPage.showAgents();
-      if (layout.sidebarClosed()) layout.setSidebarClosed(false);
-    },
-    onDashboard: dashboardRailAction(),
-    onDashboardWindow: dashboardWindowAction(),
-    onWorkflows: () => windowPage.openWorkflows(null),
-    onPreloadWorkflows: () => void WorkflowsPage.preload(),
-    onSchedule: windowPage.openSchedule,
-    onTasks: tasksAvailable() ? windowPage.openTasks : undefined,
-    onUsage: windowPage.openUsage,
-    onLibrary: serverHasStorage(activeServer()) ? windowPage.openLibrary : undefined,
-    onProviders: openProviders(),
-    onCrm: crmRailAction(),
-    onCrmConnectors: crmConnectorsAction(),
-    onEmail: emailRailAction(),
-    onEmailWindow: emailWindowAction(),
-    onCredits: creditsRailAction(),
-    creditBalance: creditWallet()?.balance,
-    creditWelcome: creditWallet()?.welcome,
-    creditWalletName: creditWallet()?.name,
-    onCreditMove: creditMoveAction(),
-    onCreditPrices: () => openCreditPrices(appPort().openUrl),
-    creditAgents: creditAgents.agents(),
-    onCreditAgentsChange: creditAgents.change(),
-    creditAsk: creditAgents.ask(),
-    onCreditAskChange: creditAgents.changeAsk(),
-    hiddenItems: layout.railHidden(),
-    onHiddenChange: layout.setRailHidden,
-    onMarketplace: () => {
-      windowPage.leavePricing();
-      setSkillsMarketplaceOpen(true);
-    },
-    onSettings: (button: HTMLElement) =>
-      updateNotice() ? openAppSettings(button, "updates") : windowPage.openSettings(button),
-    settingsNotice: updateNotice(),
-    logo: logo(),
-  });
-  function RailView() {
-    const server = renderServer(false);
-    const help = renderHelp();
-    return <PageRail {...railProps()} server={server} help={help} />;
-  }
   function DockView() {
-    const server = renderServer(true);
-    const help = renderHelp();
-    return <PageDockFooter {...railProps()} server={server} help={help} />;
+    return (
+      <PageDockFooter
+        hidden={props.hidden}
+        current={current()}
+        pinned={railPinned()}
+        onPinChange={layout.setRailPinned}
+        usageRows={usageRows()}
+        usagePace={usagePace()}
+        onAgents={handleAgents}
+        onDashboard={onDashboard()}
+        onDashboardWindow={onDashboardWindow()}
+        onWorkflows={handleWorkflows}
+        onPreloadWorkflows={handlePreloadWorkflows}
+        onSchedule={windowPage.openSchedule}
+        onTasks={onTasks()}
+        onUsage={windowPage.openUsage}
+        onLibrary={onLibrary()}
+        onProviders={onProviders()}
+        onCrm={onCrm()}
+        onCrmConnectors={onCrmConnectors()}
+        onEmail={onEmail()}
+        onEmailWindow={onEmailWindow()}
+        onCredits={onCredits()}
+        onMarketplace={handleMarketplace}
+        onSettings={handleSettings}
+        settingsNotice={updateNotice()}
+        server={renderServer(true)}
+      />
+    );
   }
   return (
     <Show when={dockMode()} fallback={<RailView />}>

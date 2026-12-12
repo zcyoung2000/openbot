@@ -25,12 +25,16 @@ export function modelPickerFit(header: HTMLElement, overflows: () => boolean, re
     if (released || sliding) return;
     step = Math.max(0, MODEL_FIT.indexOf(header.dataset.modelFit ?? ""));
     const from = step;
+    if (from === 0 && !overflows()) return;
     header.toggleAttribute("data-model-measure", true);
     const to = fitting();
     show(from);
+    if (to === from) {
+      header.removeAttribute("data-model-measure");
+      return;
+    }
     header.getBoundingClientRect();
     header.removeAttribute("data-model-measure");
-    if (to === from) return;
     header.getBoundingClientRect();
     show(to);
     header.getBoundingClientRect();

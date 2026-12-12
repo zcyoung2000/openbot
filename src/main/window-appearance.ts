@@ -57,24 +57,38 @@ export function setInitialWindowGlass(transparentWindow: boolean): void {
   current = { ...current, transparentWindow };
 }
 
+export interface WindowGlassOptions {
+  sidebarVibrancy?: boolean;
+}
+
+function usesWindowGlass(options?: WindowGlassOptions): boolean {
+  return current.transparentWindow || (MAC_SIDEBAR_VIBRANCY && options?.sidebarVibrancy === true);
+}
+
 export function glassWindowOptions(
   darkColor: string,
-): { vibrancy: typeof GLASS_VIBRANCY; visualEffectState: "active" } | { backgroundColor: string } {
-  return current.transparentWindow || MAC_SIDEBAR_VIBRANCY
-    ? { vibrancy: GLASS_VIBRANCY, visualEffectState: "active" }
+  options?: WindowGlassOptions,
+): { vibrancy: typeof GLASS_VIBRANCY; visualEffectState: "followWindow" } | { backgroundColor: string } {
+  return usesWindowGlass(options)
+    ? { vibrancy: GLASS_VIBRANCY, visualEffectState: "followWindow" }
     : { backgroundColor: windowBackgroundColor(darkColor) };
 }
 
-export function followWindowGlass(window: BrowserWindow, darkColor: string): void {
-  let glass = current.transparentWindow || MAC_SIDEBAR_VIBRANCY;
+export function followWindowGlass(window: BrowserWindow, darkColor: string, options?: WindowGlassOptions): void {
+  let glass = usesWindowGlass(options);
+  let lastBackground = "";
   const update = () => {
     if (window.isDestroyed()) return;
-    const nextGlass = current.transparentWindow || MAC_SIDEBAR_VIBRANCY;
+    const nextGlass = usesWindowGlass(options);
     if (nextGlass !== glass) {
       glass = nextGlass;
       window.setVibrancy(glass ? GLASS_VIBRANCY : null);
     }
-    window.setBackgroundColor(glass ? "#00000000" : windowBackgroundColor(darkColor));
+    const nextBackground = glass ? "#00000000" : windowBackgroundColor(darkColor);
+    if (nextBackground !== lastBackground) {
+      lastBackground = nextBackground;
+      window.setBackgroundColor(nextBackground);
+    }
   };
   update();
   follow(window, update);

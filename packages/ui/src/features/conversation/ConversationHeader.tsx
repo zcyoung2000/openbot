@@ -9,10 +9,10 @@ import { TabShape } from "@openbot/ui/features/conversation/TabShape";
 import { useText } from "@openbot/ui/text";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { createEffect, onSettled, Show } from "solid-js";
-import { syncFloatingHeaderCenter } from "./floating-header-center";
+import { observeFloatingHeaderCenter, syncFloatingHeaderCenter } from "./floating-header-center";
 import { modelPickerFit } from "./model-picker-fit";
 
-export { syncFloatingHeaderCenter };
+export { observeFloatingHeaderCenter, syncFloatingHeaderCenter };
 
 export interface ConversationHeaderProps {
   agent: AgentProfile | null | undefined;
@@ -61,23 +61,31 @@ function AgentTitle(props: { title: string }) {
           measure();
         });
     };
+    const observed = new WeakSet<Element>();
+    const observeOnce = (element: Element) => {
+      if (observed.has(element)) return;
+      observed.add(element);
+      observer.observe(element);
+    };
     const observer = new ResizeObserver(schedule);
     const measure = () => {
       if (!room) return;
       for (const part of header.querySelectorAll(
         ".conversation-title, .conversation-heading-group, .conversation-header-actions, .agent-threads-header",
       )) {
-        observer.observe(part);
+        observeOnce(part);
       }
-      room.removeAttribute("data-hidden");
+      const wasHidden = room.hasAttribute("data-hidden");
+      if (!wasHidden && (!title || title.scrollWidth <= title.clientWidth)) return;
+      if (wasHidden) room.removeAttribute("data-hidden");
       const style = getComputedStyle(room);
       if (style.display === "none") return;
       const minimum = AGENT_TITLE_MIN_EM * (Number.parseFloat(style.fontSize) || 12);
       const cut = title ? title.scrollWidth > title.clientWidth : false;
       room.toggleAttribute("data-hidden", cut && room.getBoundingClientRect().width < minimum);
     };
-    observer.observe(room);
-    observer.observe(header);
+    observeOnce(room);
+    observeOnce(header);
     measure();
     return () => {
       schedule = undefined;
@@ -100,23 +108,37 @@ function fitHeaderPicker(header: HTMLElement) {
       ":scope > .conversation-heading-group, :scope > .conversation-header-actions, :scope > .conversation-header-actions > *",
     );
   const overflows = () => [...parts()].some((part) => part.scrollWidth - part.clientWidth > 1);
-  const picker = modelPickerFit(header, overflows, () => measure());
+  const observed = new WeakSet<Element>();
+  const observeOnce = (element: Element | null) => {
+    if (!element || observed.has(element)) return;
+    observed.add(element);
+    observer.observe(element);
+  };
+  let frame = 0;
+  const schedule = () => {
+    if (frame !== 0) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      measure();
+    });
+  };
+  const picker = modelPickerFit(header, overflows, schedule);
   const measure = () => {
-    for (const part of parts()) observer.observe(part);
-    const row = header.querySelector(":scope > .conversation-heading-group > .agent-threads-header");
-    if (row) observer.observe(row);
-    const tabs = header.querySelector(":scope > .conversation-heading-group .agent-threads-tabs");
-    if (tabs) observer.observe(tabs);
+    for (const part of parts()) observeOnce(part);
+    observeOnce(header.querySelector(":scope > .conversation-heading-group > .agent-threads-header"));
+    observeOnce(header.querySelector(":scope > .conversation-heading-group .agent-threads-tabs"));
     syncFloatingHeaderCenter(header);
     if (header.querySelector('.agent-threads-tabs, .agent-threads-header:not([data-mode="tabs"])')) return;
+    const modelFitBefore = header.dataset.modelFit;
     if (header.querySelector(".provider-model-trigger")) picker.fit();
-    else delete header.dataset.modelFit;
-    syncFloatingHeaderCenter(header);
+    else if (modelFitBefore !== undefined) delete header.dataset.modelFit;
+    if (header.dataset.modelFit !== modelFitBefore) syncFloatingHeaderCenter(header);
   };
-  const observer = new ResizeObserver(measure);
-  observer.observe(header);
+  const observer = new ResizeObserver(schedule);
+  observeOnce(header);
   measure();
   return () => {
+    cancelAnimationFrame(frame);
     observer.disconnect();
     picker.stop();
   };
