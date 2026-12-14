@@ -264,6 +264,11 @@
   pointer-events: none;
 }
 
+.ui-motion-tooltip-label,
+.ui-motion-tooltip-label * {
+  pointer-events: none;
+}
+
 .ui-motion-tooltip-label > span {
   display: block;
 }

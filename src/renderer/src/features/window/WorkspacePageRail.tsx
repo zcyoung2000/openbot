@@ -171,10 +171,13 @@ export function WorkspacePageRail(props: { hidden: boolean; mode?: "rail" | "doc
     }
     return page === "pricing" ? null : page;
   });
-  const railPinned = createMemo(() =>
-    layout.railPinnedWithContent(dashboardCards() > 0 || current() === "dashboard" ? ["dashboard"] : []),
-  );
   const dockMode = () => props.mode === "dock";
+  const railPinned = createMemo(() => {
+    const dashboard = dashboardCards() > 0 || current() === "dashboard";
+    if (dockMode())
+      return layout.railPinnedWithContent(dashboard ? ["dashboard", "tasks", "schedule"] : ["tasks", "schedule"]);
+    return layout.railPinnedWithContent(dashboard ? ["dashboard"] : []);
+  });
   const activeServerName = () => activeServer()?.name ?? text.t("sidebar.topbar.localServer");
   const movingCreditWallet = () => (movingCredits() ? (creditWallet()?.movable ?? null) : null);
   function renderServer(dock: boolean): JSX.Element {

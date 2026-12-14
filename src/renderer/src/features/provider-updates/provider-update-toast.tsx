@@ -225,6 +225,7 @@ function liveToast(provider: AgentProviderId, update: ProviderUpdate): LiveProvi
     icon: parts.icon,
     description: parts.description,
     action: { label: parts.label, onClick: parts.onClick },
+    position: "top-right",
     duration: PERSISTENT,
     onDismiss: () => {
       if (liveToasts.get(provider) !== parts.live) return;

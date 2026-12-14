@@ -281,21 +281,27 @@
   .app-window > .app-frame-edge {
     position: relative;
     isolation: isolate;
+    background: var(--window-frame);
+  }
+
+  .app-window > .app-frame-edge:not(.app-frame-floating) {
     padding-block: 0 calc(var(--window-edge) + 1px);
     padding-inline: 0 calc(var(--window-edge) + 1px);
-    background: var(--window-frame);
   }
 
   .app-window > .app-frame-edge::before {
     position: absolute;
     z-index: -1;
+    pointer-events: none;
+  }
+
+  .app-window > .app-frame-edge:not(.app-frame-floating)::before {
     inset-block: calc(var(--left-header-height) - 1px) var(--window-edge);
     inset-inline: 0 var(--window-edge);
     border: 1px solid var(--openbot-border);
     border-radius: var(--openbot-radius-card);
     background: var(--openbot-bg-canvas);
     content: "";
-    pointer-events: none;
   }
 
   .app-window > .app-frame-edge.app-frame-with-server-rail::before {
@@ -303,12 +309,12 @@
   }
 
   .app-window > .app-frame-edge.app-frame-agent-dock {
-    --agent-dock-column: calc(64px - var(--window-edge) - 1px);
-    padding-inline-end: calc(var(--window-edge) + 1px + var(--agent-dock-column));
+    --agent-dock-column: 64px;
+    padding-inline-end: var(--agent-dock-column);
   }
 
   .app-window > .app-frame-edge.app-frame-agent-dock::before {
-    inset-inline-end: calc(var(--window-edge) + var(--agent-dock-column));
+    inset-inline-end: calc(var(--agent-dock-column) - 1px);
   }
 
   .app-window > .app-frame-edge > .server-rail {
@@ -960,7 +966,8 @@
   }
 }
 
-.settings-page-title {
+.settings-page-title,
+.app-window-floating .library-side-title {
   margin: 0 0 var(--openbot-space-3);
   padding: 0 var(--openbot-space-2);
   color: var(--openbot-text-primary);
@@ -973,7 +980,8 @@
   outline: none;
 }
 
-.settings-page-search {
+.settings-page-search,
+.app-window-floating .library-side-field {
   flex: none;
   height: var(--openbot-control-md);
   margin-bottom: var(--openbot-space-3);
@@ -981,7 +989,8 @@
   padding: 0 var(--openbot-space-3);
 }
 
-.settings-page-search > svg {
+.settings-page-search > svg,
+.app-window-floating .library-side-field > svg {
   flex: none;
   width: var(--openbot-icon-sm);
   height: var(--openbot-icon-sm);

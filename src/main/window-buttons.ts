@@ -2,7 +2,7 @@ import type { LayoutDirection } from "@openbot/i18n";
 import { app, type BrowserWindow } from "electron";
 
 export const WINDOW_BUTTON_INSET = { x: 12, y: 13 } as const;
-export const FLOATING_WINDOW_BUTTON_INSET = { x: 18, y: 28 } as const;
+export const FLOATING_WINDOW_BUTTON_INSET = { x: 18, y: 22 } as const;
 const WINDOW_BUTTON_GROUP_WIDTH = 59;
 
 const RIGHT_TO_LEFT_LANGUAGES: ReadonlySet<string> = new Set(["ar", "fa", "he", "iw", "ps", "sd", "ug", "ur", "yi"]);

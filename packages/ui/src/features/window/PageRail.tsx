@@ -1041,10 +1041,6 @@ export function PageRail(props: PageRailProps) {
   );
 }
 
-const MAX_DOCK_PINNED_SLOTS = 3;
-const DOCK_SLOT_ESTIMATE_PX = 30;
-const DOCK_RESERVED_PX = 90;
-
 function samePageIds(a: readonly PageRailPinnablePage[], b: readonly PageRailPinnablePage[]): boolean {
   if (a.length !== b.length) return false;
   for (let index = 0; index < a.length; index += 1) {
@@ -1058,43 +1054,26 @@ export function PageDockFooter(props: PageRailProps) {
   const rings = createMemo(() => buildUsageRings(props.usageRows));
   const ringLayout = createMemo(() => layoutUsageRings(rings(), 1));
   const pages = createMemo(() => buildRailPages(props, t));
-  const [pinSlots, setPinSlots] = createSignal(MAX_DOCK_PINNED_SLOTS);
-  let footerEl: HTMLElement | undefined;
-  let leftEl: HTMLDivElement | undefined;
+  const [pinSlots, setPinSlots] = createSignal<number>(PAGE_RAIL_PINNABLE_PAGES.length);
+  let pinsEl: HTMLDivElement | undefined;
 
   onSettled(() => {
-    if (!footerEl || !leftEl) return;
-    const footer = footerEl;
-    const left = leftEl;
-    let lastFooterWidth = -1;
-    let lastLeftWidth = -1;
-    const measure = () => {
-      const footerWidth = footer.clientWidth;
-      if (footerWidth <= 0) return;
-      const leftWidth = left.offsetWidth;
-      if (footerWidth === lastFooterWidth && leftWidth === lastLeftWidth) return;
-      if (footer.closest("[hidden]")) return;
-      lastFooterWidth = footerWidth;
-      lastLeftWidth = leftWidth;
-      const available = footerWidth - leftWidth - DOCK_RESERVED_PX;
-      const slots = Math.max(0, Math.min(MAX_DOCK_PINNED_SLOTS, Math.floor(available / DOCK_SLOT_ESTIMATE_PX)));
-      setPinSlots(slots);
-    };
-    let frame = 0;
-    const observer = new ResizeObserver(() => {
-      if (frame !== 0) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        measure();
-      });
+    const pins = pinsEl;
+    const more = pins?.parentElement?.querySelector(".window-dock-more-button");
+    if (!pins || !more) return;
+    const gap = Number.parseFloat(getComputedStyle(pins).columnGap);
+    let available = 0;
+    let buttonWidth = 0;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === pins) available = entry.contentRect.width;
+        if (entry.target === more) buttonWidth = entry.borderBoxSize[0]?.inlineSize ?? entry.contentRect.width;
+      }
+      if (buttonWidth > 0) setPinSlots(Math.floor((available + gap) / (buttonWidth + gap)));
     });
-    observer.observe(footer);
-    observer.observe(left);
-    measure();
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    };
+    observer.observe(pins);
+    observer.observe(more, { box: "border-box" });
+    return () => observer.disconnect();
   });
 
   const pinnedPages = createMemo(() => {
@@ -1146,19 +1125,8 @@ export function PageDockFooter(props: PageRailProps) {
     props.settingsNotice ? t("app.rail.settingsNotice", { notice: props.settingsNotice }) : t("app.rail.settings");
 
   return (
-    <div
-      ref={(element) => {
-        footerEl = element;
-      }}
-      class="window-dock-footer"
-      hidden={props.hidden}
-    >
-      <div
-        ref={(element) => {
-          leftEl = element;
-        }}
-        class="window-dock-left"
-      >
+    <div class="window-dock-footer" hidden={props.hidden}>
+      <div class="window-dock-left">
         <For each={ringLayout().shown} keyed={(ring) => accountUsageRowKey(ring.row)}>
           {(ring) => (
             <UsageRings
@@ -1177,7 +1145,12 @@ export function PageDockFooter(props: PageRailProps) {
       </div>
 
       <div class="window-dock-actions">
-        <div class="window-dock-pins">
+        <div
+          class="window-dock-pins"
+          ref={(element) => {
+            pinsEl = element;
+          }}
+        >
           <For each={visiblePinned()} keyed={(page) => page.id}>
             {(page) => (
               <RailButton

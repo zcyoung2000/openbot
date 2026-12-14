@@ -1296,6 +1296,10 @@
   padding: 11px 11px 6px;
 }
 
+.library-side-title {
+  display: none;
+}
+
 .library-side-field {
   display: flex;
   height: 32px;

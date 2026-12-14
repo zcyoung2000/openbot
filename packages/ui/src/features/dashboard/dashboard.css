@@ -23,7 +23,11 @@
 .dashboard-empty {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--openbot-space-2);
+  width: min(100%, 560px);
+  min-height: 180px;
+  margin: auto;
   padding: var(--openbot-space-3);
   border: 1px dashed var(--openbot-border);
   border-radius: var(--openbot-radius-lg);
@@ -31,8 +35,15 @@
   font-size: var(--openbot-text-sm);
 }
 
+.dashboard-scroll:has(.dashboard-empty) {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
 .dashboard-empty p {
   margin: 0;
+  text-align: center;
 }
 
 .dashboard-empty svg {

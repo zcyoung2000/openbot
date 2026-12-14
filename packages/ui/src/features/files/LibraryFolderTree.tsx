@@ -674,6 +674,7 @@ export function LibraryFolderTree(props: LibraryFolderTreeProps) {
   return (
     <nav class="library-side" aria-label={t("files.library.title")}>
       <div class="library-side-search">
+        <h1 class="library-side-title">{t("files.library.title")}</h1>
         <label class="library-side-field">
           <Search aria-hidden="true" />
           <Input

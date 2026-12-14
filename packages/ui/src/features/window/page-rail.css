@@ -372,6 +372,7 @@
 .window-dock-footer {
   display: flex;
   flex: 0 0 auto;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--openbot-space-1-5);
@@ -424,18 +425,23 @@
 
 .window-dock-actions {
   display: flex;
-  flex: 0 0 auto;
+  flex: 1 0 calc((var(--openbot-control-sm) + var(--openbot-space-0-5)) * 2);
+  min-width: 0;
   align-items: center;
   gap: var(--openbot-space-0-5);
 }
 
 .window-dock-pins {
   display: flex;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--openbot-space-0-5);
 }
 
 .window-rail-button.window-dock-button {
+  flex: none;
   width: var(--openbot-control-sm);
   height: var(--openbot-control-sm);
   border-radius: var(--openbot-radius-md);
