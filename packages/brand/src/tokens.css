@@ -63,6 +63,8 @@
   --openbot-bg-host-inset: #101216;
   --openbot-bg-notch: #000000;
   --openbot-mask-solid: #000000;
+  --openbot-bubble-tone-dark: #000000;
+  --openbot-bubble-tone-light: #ffffff;
   --openbot-transparent: rgba(0, 0, 0, 0);
 
   --openbot-wash-front: linear-gradient(
@@ -115,6 +117,8 @@
   --openbot-onboarding-desktop-mist: #dbe9ff;
   --openbot-onboarding-desktop-blue: #7eb4f2;
   --openbot-onboarding-desktop-indigo: #6f7de8;
+  --openbot-onboarding-free: #cbb4ff;
+  --openbot-onboarding-more: #ff9a5a;
   --openbot-onboarding-window: #f3f5f8;
   --openbot-text-secondary: #dcdcdc;
   --openbot-text-muted: #979797;

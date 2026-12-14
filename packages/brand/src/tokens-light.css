@@ -1,6 +1,8 @@
 :root[data-openbot-color-scheme="light"] {
   color-scheme: light;
 
+  --openbot-onboarding-free: #4b3a6e;
+  --openbot-onboarding-more: #b33b0c;
   --openbot-bg-canvas: #fefefe;
   --openbot-bg-canvas-clear: rgba(254, 254, 254, 0);
   --openbot-bg-frame: #e8e8eb;

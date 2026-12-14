@@ -90,6 +90,7 @@ import {
   pendingSendMessage,
 } from "./stores/pending-send-store";
 import { createQueueStore } from "./stores/queue-store";
+import { createReadingPlaceStore } from "./stores/reading-place-store";
 import { createReplyJumpStore } from "./stores/reply-jump-store";
 import { createScrollStore } from "./stores/scroll-store";
 import { createSearchStore } from "./stores/search-store";
@@ -1110,6 +1111,26 @@ export function createConversationViewScope(props: ConversationProps) {
     scrollToIndex: (index) => messageVirtualizer.scrollToIndex(index),
     setStickToLatest,
   });
+  const readingPlace = createReadingPlaceStore({
+    identity: () => `${props.server?.id ?? "local"}:${conversationOwnerId(props) ?? ""}`,
+    loaded: () => props.loaded,
+    covered: sideThreadOpen,
+    messageFocusPending: () => {
+      const request = props.messageFocusRequest;
+      return request !== null && request.agentId === props.agent?.id && !handledMessageFocusRequests.has(request);
+    },
+    unreadBoundaryMessageId,
+    scrollElement: () => scrollElement,
+    timelineMessages,
+    timelineIndexById,
+    scrollToIndex: (index) => messageVirtualizer.scrollToIndex(index),
+    followsLatest: () => stickToLatest,
+    leaveLatest,
+    placed: (element) => {
+      updateScrollFade(element);
+      updateUnreadDividerVisibility();
+    },
+  });
   createEffect(chatSearchOpen, (open) => {
     if (open) messageVirtualizer.drawAllRows();
   });
@@ -1571,7 +1592,10 @@ export function createConversationViewScope(props: ConversationProps) {
     currentDraft,
     currentEditingDeliveryId,
     clearConversationError,
-    clearSubmittedDraft,
+    clearSubmittedDraft: (target, submitted) => {
+      controller.clearPromptSuggestion(composerDraftKey(target));
+      clearSubmittedDraft(target, submitted);
+    },
     setConversationError,
     followSentMessage,
     pendingSends,
@@ -1692,8 +1716,6 @@ export function createConversationViewScope(props: ConversationProps) {
   };
   let conversationPanel: HTMLElement | undefined;
   const [browserSurface, setBrowserSurface] = createSignal<HTMLDivElement>();
-  const [requestsInboxBody, setRequestsInboxBody] = createSignal<HTMLDivElement>();
-  const [requestsInboxFocusRequest, setRequestsInboxFocusRequest] = createSignal(0);
   const [browserPaneSurface, setBrowserPaneSurface] = createSignal<HTMLDivElement>();
   const browserWindowShown = () => browserWindowOpen() && props.browserEnabled !== false;
   const shownBrowserSurface = () => {
@@ -2237,7 +2259,11 @@ export function createConversationViewScope(props: ConversationProps) {
           .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)),
   );
 
-  function openTaggedReference(kind: "tab" | "thread", id: string) {
+  function openTaggedReference(kind: "tab" | "thread" | "dashboard", id: string) {
+    if (kind === "dashboard") {
+      props.onOpenDashboardPage?.(id, null);
+      return;
+    }
     if (kind === "tab") {
       if (!browserTabs().some((tab) => tab.id === id)) return;
       if (props.activeBrowserTabId !== id) activateBrowserTab(id);
@@ -2918,6 +2944,7 @@ export function createConversationViewScope(props: ConversationProps) {
     if (!readerLeftLatest && element.scrollHeight - element.scrollTop - element.clientHeight <= 80) {
       stickToLatest = true;
     }
+    readingPlace.remember(element);
   };
   function noteReaderIntent(up: boolean) {
     readerIntent = { up, at: performance.now() };
@@ -3333,10 +3360,6 @@ export function createConversationViewScope(props: ConversationProps) {
     setExpandedEmojiMessageId,
     setOpenReactionMessageId,
     setRequiredInteractionElement,
-    requestsInboxBody,
-    setRequestsInboxBody,
-    requestsInboxFocusRequest,
-    setRequestsInboxFocusRequest,
     registerPromptComposerAnswer,
     keepUnsentPromptAnswer,
     keepTypedPromptAnswers,

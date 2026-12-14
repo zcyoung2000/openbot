@@ -39,6 +39,7 @@ type WorkspaceFrameProps = ParentProps<
     page?: JSX.Element;
     connection?: JSX.Element;
     initialLoading?: boolean;
+    empty?: JSX.Element;
     after?: JSX.Element;
   } & Omit<JSX.HTMLAttributes<HTMLDivElement>, "children">
 >;
@@ -81,6 +82,7 @@ export function WorkspaceFrame(props: WorkspaceFrameProps) {
     "children",
     "connection",
     "initialLoading",
+    "empty",
     "class",
   );
 
@@ -142,20 +144,22 @@ export function WorkspaceFrame(props: WorkspaceFrameProps) {
       aria-hidden={props.hidden ? "true" : undefined}
       style={`--left-panel-width: ${leftPanelWidth()}px`}
     >
-      {props.left}
-      <Show when={!fullScreen()}>
-        <WorkspaceLeftPanelResizer />
-      </Show>
-      <div class="app-frame-panes server-connection-workspace" aria-hidden={pageOpen() ? "true" : undefined}>
-        {props.connection}
-        <div class="server-connection-content" hidden={props.initialLoading && !props.blockedServer}>
-          <Show when={paywallView()} fallback={blockedContent()}>
-            {(view) => <ServerPaywallScreen server={view().server} paywall={view().paywall} />}
-          </Show>
+      <Show when={!props.empty} fallback={props.empty}>
+        {props.left}
+        <Show when={!fullScreen()}>
+          <WorkspaceLeftPanelResizer />
+        </Show>
+        <div class="app-frame-panes server-connection-workspace" aria-hidden={pageOpen() ? "true" : undefined}>
+          {props.connection}
+          <div class="server-connection-content" hidden={props.initialLoading && !props.blockedServer}>
+            <Show when={paywallView()} fallback={blockedContent()}>
+              {(view) => <ServerPaywallScreen server={view().server} paywall={view().paywall} />}
+            </Show>
+          </div>
         </div>
-      </div>
-      <Show when={pageOpen()}>
-        <div class="conversation-panel window-page">{props.page}</div>
+        <Show when={pageOpen()}>
+          <div class="conversation-panel window-page">{props.page}</div>
+        </Show>
       </Show>
       <Show when={props.floatingUi && !fullScreen()}>
         <div class="floating-window-controls no-drag">

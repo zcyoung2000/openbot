@@ -31,13 +31,13 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
+import { clearChartTooltips } from "@/shared/components/chart-view";
 import type { LargeTitleScrollProps } from "@/shared/components/large-title";
 import { haptics } from "@/shared/lib/haptics";
 import { useText } from "@/shared/lib/text";
 import { typeScale } from "@/shared/lib/type-scale";
 import { beforeCardId, cardsInOrder, type DashboardRow, dashboardRows, movedCardIds } from "../model/use-dashboard";
 import { type DashboardCardActions, DashboardCardView } from "./dashboard-card";
-import { clearDashboardCharts } from "./dashboard-chart";
 
 const ROW_GAP = 8;
 const PAGE_PADDING = 16;
@@ -62,6 +62,7 @@ const OVERLAY_OUT = FadeOut.duration(200).reduceMotion(ReduceMotion.System);
 const KIND_ICON: Readonly<Record<DashboardCard["body"]["kind"], LucideIcon>> = {
   chart: ChartArea,
   stat: Hash,
+  numbers: Hash,
   text: FileText,
 };
 
@@ -264,7 +265,7 @@ function useReorder({
     (cardId: string) => {
       if (starting.current || sessionRef.current) return;
       starting.current = true;
-      clearDashboardCharts();
+      clearChartTooltips();
       const ids = currentOrder.current;
       void Promise.all([
         measureWindow(viewport.current),
@@ -516,7 +517,7 @@ export function DashboardList({
       <View ref={reorder.viewport} className="flex-1">
         <Animated.FlatList
           {...scrollProps}
-          onScrollBeginDrag={() => clearDashboardCharts()}
+          onScrollBeginDrag={() => clearChartTooltips()}
           scrollEnabled={!reordering}
           data={note ? [] : rows}
           keyExtractor={(row) => row.key}
