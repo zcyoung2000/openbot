@@ -29,12 +29,9 @@ export function modelPickerFit(header: HTMLElement, overflows: () => boolean, re
     header.toggleAttribute("data-model-measure", true);
     const to = fitting();
     show(from);
-    if (to === from) {
-      header.removeAttribute("data-model-measure");
-      return;
-    }
     header.getBoundingClientRect();
     header.removeAttribute("data-model-measure");
+    if (to === from) return;
     header.getBoundingClientRect();
     show(to);
     header.getBoundingClientRect();

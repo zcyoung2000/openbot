@@ -348,6 +348,14 @@
   height: var(--floating-control-size);
 }
 
+:root
+  .app-window.app-window-floating
+  > .app-frame-edge.app-frame-floating
+  .conversation-header[data-model-measure]
+  > .conversation-heading-group {
+  margin-inline-start: 0;
+}
+
 .app-window.app-window-floating
   > .app-frame-edge.app-frame-floating
   .direct-conversation

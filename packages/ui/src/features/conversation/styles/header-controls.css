@@ -74,7 +74,7 @@
   flex-shrink: 1;
 }
 
-.conversation-header[data-model-fit="icon"]
+:is(.conversation-header[data-model-fit="icon"], .app-window-floating .conversation-header)
   .conversation-heading-group:not(:has(> .agent-threads-header))
   .conversation-agent-heading {
   grid-template-columns: minmax(0, auto) minmax(0, max-content);
@@ -86,7 +86,7 @@
   display: none;
 }
 
-.conversation-header[data-model-fit="icon"]
+:is(.conversation-header[data-model-fit="icon"], .app-window-floating .conversation-header)
   .conversation-heading-group:not(:has(> .agent-threads-header))
   .conversation-agent-name {
   min-width: 0;

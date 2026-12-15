@@ -105,7 +105,7 @@ function AgentTitle(props: { title: string }) {
 function fitHeaderPicker(header: HTMLElement) {
   const parts = () =>
     header.querySelectorAll<HTMLElement>(
-      ":scope > .conversation-heading-group, :scope > .conversation-header-actions, :scope > .conversation-header-actions > *",
+      ":scope > .conversation-heading-group, :scope .conversation-agent-name, :scope > .conversation-header-actions, :scope > .conversation-header-actions > *",
     );
   const overflows = () => [...parts()].some((part) => part.scrollWidth - part.clientWidth > 1);
   const observed = new WeakSet<Element>();
