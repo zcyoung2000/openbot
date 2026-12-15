@@ -409,8 +409,10 @@
 }
 
 .window-dock-left > .window-rail-button.window-rail-usage > .window-rail-usage-ring {
+  inset: 0;
   width: calc(var(--openbot-control-sm) - var(--openbot-space-0-5));
   height: calc(var(--openbot-control-sm) - var(--openbot-space-0-5));
+  margin: auto;
 }
 
 .window-dock-actions {
